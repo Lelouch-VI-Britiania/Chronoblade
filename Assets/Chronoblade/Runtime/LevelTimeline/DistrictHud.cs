@@ -1,3 +1,4 @@
+using Chronoblade.CombatSystem;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -76,13 +77,21 @@ namespace Chronoblade.LevelTimeline
             }
 
             string hint = controller
-                ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   LB 停时   右摇杆 环视"
-                : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   Q 停时   C 回正";
+                ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   RT 拉近   LB 停时   右摇杆 环视"
+                : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   E 拉近   Q 停时   C 回正";
             if (run.Stopped)
                 hint = "普通守卫已停     /     金色锚定守卫仍可行动     /     再按 Q 或 LB 解除";
             else if (combat && route.Cleared > 0)
                 hint = "红圈出现时闪避或跳出范围      /      金色守卫无法挑空，出招时不会被轻击打断";
             if (route.Phase == RoutePhase.Exit) hint = "封锁已解除    /    前往路尽头的光环，离开暮桥区";
+            if (player.HasPullNotice)
+            {
+                string notice = player.LastPull == PullRefusal.None ? "已拉近" :
+                    player.LastPull == PullRefusal.Anchored ? "锚定目标无法拉近" :
+                    player.LastPull == PullRefusal.Airborne ? "空中目标无法拉近" : "没有可拉目标";
+                Box(width * .5f - 180, height - 118, 360, 36, Ink);
+                Text(width * .5f, height - 110, 16, notice, player.LastPull == PullRefusal.None ? Turquoise : Gold, true);
+            }
             Box(width * .5f - 505, height - 71, 1010, 44, Ink);
             Text(width * .5f, height - 62, 16, hint, Paper, true);
         }

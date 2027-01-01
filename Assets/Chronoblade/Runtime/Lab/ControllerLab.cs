@@ -15,7 +15,7 @@ namespace Chronoblade.Lab
 
         private static readonly string[] Labels = {
             "地面", "空中", "冲刺", "闪避", "地面一段", "地面二段", "地面三段",
-            "挑空", "空中一段", "空中二段", "空中三段", "下劈", "落地冲击"
+            "挑空", "空中一段", "空中二段", "空中三段", "下劈", "落地冲击", "拉近"
         };
         private static readonly Color Ice = new Color32(100, 243, 242, 255);
         private static readonly Color Gold = new Color32(255, 198, 98, 255);
@@ -89,9 +89,22 @@ namespace Chronoblade.Lab
                 Bar(x + unit * a.chainStart, y, unit * (a.chainEnd - a.chainStart), 5, Gold);
                 Bar(x + unit * m.Elapsed, y - 5, 3, 15, Color.white);
             }
-            Label(38, h - 59, 16, "WASD  移动      空格  跳跃      Ctrl  冲刺      Shift  闪避", Color.white);
+            Label(38, h - 59, 16, "WASD  移动      空格  跳跃      Ctrl  冲刺      Shift  闪避      E / RT  拉近", Color.white);
             Label(w - 640, h - 59, 16, "左键 / J  轻击      右键 / K  挑空 / 下劈      H  受击      Backspace  重置", Ice);
+            if (player.HasPullNotice)
+                Label(38, h - 168, 16, PullLine(player.LastPull), player.LastPull == PullRefusal.None ? Gold : Ice);
             GUI.matrix = original;
+        }
+
+        private static string PullLine(PullRefusal refusal)
+        {
+            switch (refusal)
+            {
+                case PullRefusal.None: return "已拉近";
+                case PullRefusal.Anchored: return "锚定目标无法拉近";
+                case PullRefusal.Airborne: return "空中目标无法拉近";
+                default: return "没有可拉目标";
+            }
         }
 
         private void Label(float x, float y, int size, string value, Color color)

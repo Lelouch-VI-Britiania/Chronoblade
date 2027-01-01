@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Chronoblade.LevelTimeline
 {
-    public sealed class StreetEnemy : MonoBehaviour, ITimeAffected, IHitTarget
+    public sealed class StreetEnemy : MonoBehaviour, ITimeAffected, IHitTarget, IPullable
     {
         [SerializeField] private int health = 48;
         [SerializeField] private int damage = 8;
@@ -19,7 +19,7 @@ namespace Chronoblade.LevelTimeline
         private Vector3 homeScale, homePosition;
         private Quaternion homeTurn;
         private float wait, warning, lift, climb, recoil, stride, strike, fade;
-        private bool airborne, chasing;
+        private bool airborne, chasing, pulling;
 
         public int Remaining { get; private set; }
         public float Fraction => health <= 0 ? 0 : Remaining / (float)health;
@@ -27,6 +27,11 @@ namespace Chronoblade.LevelTimeline
         public bool IsStopImmune => anchored;
         public bool Engaged { get; set; }
         public bool Present => Remaining > 0 || fade > 0;
+        public bool Alive => Remaining > 0;
+        public bool Anchored => anchored;
+        public bool Boss => false;
+        public bool Airborne => airborne;
+        public Vector3 PullPosition => transform.position;
 
         private void LateUpdate()
         {
@@ -84,9 +89,37 @@ namespace Chronoblade.LevelTimeline
             return true;
         }
 
+        public void BeginPull()
+        {
+            if (!Alive || Anchored || Boss || Airborne) return;
+            pulling = true;
+            warning = 0;
+            if (ring != null) ring.enabled = false;
+        }
+
+        public void MovePull(Vector3 world)
+        {
+            if (!pulling) return;
+            world.x = Mathf.Clamp(world.x, -5.4f, 5.4f);
+            world.y = transform.position.y;
+            transform.position = world;
+        }
+
+        public void EndPull()
+        {
+            if (!pulling) return;
+            pulling = false;
+            wait = Mathf.Max(wait, .18f);
+        }
+
         public void Tick(float deltaSeconds)
         {
             if (Remaining == 0) return;
+            if (pulling)
+            {
+                Animate(deltaSeconds);
+                return;
+            }
 
             recoil = Mathf.Max(0, recoil - deltaSeconds);
             strike = Mathf.Max(0, strike - deltaSeconds);

@@ -26,6 +26,13 @@ MonoBehaviour:
     invulnerableFrom: 0.025
     invulnerableUntil: 0.21
     maxHealth: 100
+    pullDuration: 0.32
+    pullRange: 12
+    pullLand: 1.55
+    pullMinDot: 0.22
+    pullDodgeFrom: 0.18
+    pullChainStart: 0.2
+    pullChainEnd: 0.32
     ground1:
       duration: 0.42
       hitStart: 0.07

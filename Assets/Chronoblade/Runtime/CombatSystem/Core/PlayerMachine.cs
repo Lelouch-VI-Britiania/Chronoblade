@@ -3,13 +3,16 @@ using System.Collections.Generic;
 
 namespace Chronoblade.CombatSystem
 {
-    public enum PlayerCommand { Dodge, Vertical, Light, Jump, Dash }
+    public enum PlayerCommand { Dodge, Vertical, Light, Jump, Dash, Pull }
     public enum Contact { None, Floor, Ceiling }
 
     public interface IPlayerBody
     {
         Contact Move(PlayerAction action, float travel, float vertical);
         bool Sweep(PlayerAction action, AttackSpec attack);
+        PullRefusal BeginPull();
+        void AdvancePull(float elapsed, float duration);
+        void EndPull();
     }
 
     // The input clock and simulation use the same unscaled time origin. Rendering can skip
@@ -37,9 +40,14 @@ namespace Chronoblade.CombatSystem
         public PlayerAction State { get; private set; }
         public float Elapsed => age / (float)Frequency;
         public AttackSpec Attack => data.Attack(State);
-        public bool CanChain => Attack != null && Elapsed >= Attack.chainStart && Elapsed < Attack.chainEnd &&
-                                (State != PlayerAction.Launcher || connected);
-        public bool CanDodge => IsFree || (Attack != null && Elapsed >= Attack.dodgeFrom);
+        public bool CanChain =>
+            (Attack != null && Elapsed >= Attack.chainStart && Elapsed < Attack.chainEnd &&
+             (State != PlayerAction.Launcher || connected)) ||
+            (State == PlayerAction.Pull && Elapsed >= data.pullChainStart && Elapsed < data.pullChainEnd);
+        public bool CanDodge => IsFree || (Attack != null && Elapsed >= Attack.dodgeFrom) ||
+                                (State == PlayerAction.Pull && Elapsed >= data.pullDodgeFrom);
+        public PullRefusal LastPull { get; private set; }
+        public event Action<PullRefusal> PullResolved;
         public bool Invulnerable => State == PlayerAction.Dodge &&
             Elapsed >= data.invulnerableFrom && Elapsed < data.invulnerableUntil;
         public int Health { get; private set; }
@@ -68,6 +76,12 @@ namespace Chronoblade.CombatSystem
             pending.Clear();
             origin = now;
             tick = 0;
+            if (State == PlayerAction.Pull)
+            {
+                body.EndPull();
+                State = grounded ? PlayerAction.Grounded : PlayerAction.Airborne;
+                age = 0;
+            }
         }
 
         public bool TryTakeDamage(int amount)
@@ -132,7 +146,9 @@ namespace Chronoblade.CombatSystem
                     return IsFree || (CanChain && State != PlayerAction.Launcher && State != PlayerAction.Impact);
                 case PlayerCommand.Light:
                     return IsFree || (CanChain && (State == PlayerAction.Ground1 || State == PlayerAction.Ground2 ||
-                                                   State == PlayerAction.Air1 || State == PlayerAction.Air2));
+                                                   State == PlayerAction.Air1 || State == PlayerAction.Air2 ||
+                                                   State == PlayerAction.Pull));
+                case PlayerCommand.Pull: return State == PlayerAction.Grounded;
                 default: return false;
             }
         }
@@ -146,11 +162,23 @@ namespace Chronoblade.CombatSystem
                     verticalSpeed = data.jumpSpeed;
                     Enter(PlayerAction.Airborne);
                     break;
-                case PlayerCommand.Dodge: Enter(PlayerAction.Dodge); break;
+                case PlayerCommand.Dodge:
+                    ReleasePull();
+                    Enter(PlayerAction.Dodge);
+                    break;
                 case PlayerCommand.Dash: Enter(PlayerAction.Dash); break;
-                case PlayerCommand.Vertical: Enter(grounded ? PlayerAction.Launcher : PlayerAction.Plunge); break;
+                case PlayerCommand.Vertical:
+                    ReleasePull();
+                    Enter(grounded ? PlayerAction.Launcher : PlayerAction.Plunge);
+                    break;
+                case PlayerCommand.Pull:
+                    LastPull = body.BeginPull();
+                    PullResolved?.Invoke(LastPull);
+                    if (LastPull == PullRefusal.None) Enter(PlayerAction.Pull);
+                    break;
                 case PlayerCommand.Light:
-                    if (IsFree) Enter(grounded ? PlayerAction.Ground1 : PlayerAction.Air1);
+                    ReleasePull();
+                    if (IsFree || State == PlayerAction.Pull) Enter(grounded ? PlayerAction.Ground1 : PlayerAction.Air1);
                     else if (State == PlayerAction.Ground1) Enter(PlayerAction.Ground2);
                     else if (State == PlayerAction.Ground2) Enter(PlayerAction.Ground3);
                     else if (State == PlayerAction.Air1) Enter(PlayerAction.Air2);
@@ -176,6 +204,7 @@ namespace Chronoblade.CombatSystem
             if (IsFree) travel = data.moveSpeed * Dt;
             else if (State == PlayerAction.Dodge) travel = data.dodgeSpeed * Dt;
             else if (State == PlayerAction.Dash) travel = data.dashSpeed * Dt;
+            else if (State == PlayerAction.Pull) travel = 0;
             else if (attack != null && start < attack.hitEnd)
                 travel = attack.stepDistance * (Math.Min(end, attack.hitEnd) - start) / attack.hitEnd;
 
@@ -197,6 +226,8 @@ namespace Chronoblade.CombatSystem
             if (contact != Contact.None) verticalSpeed = 0;
             if (attack != null && start < attack.hitEnd && end > attack.hitStart)
                 connected |= body.Sweep(State, attack);
+            if (State == PlayerAction.Pull)
+                body.AdvancePull(end, data.pullDuration);
 
             age++;
             if (grounded && State == PlayerAction.Plunge)
@@ -204,8 +235,17 @@ namespace Chronoblade.CombatSystem
             else if ((grounded && airStrike) || (attack != null && Elapsed >= attack.duration) ||
                      (State == PlayerAction.Dodge && Elapsed >= data.dodgeDuration) ||
                      (State == PlayerAction.Dash && Elapsed >= data.dashDuration) ||
+                     (State == PlayerAction.Pull && Elapsed >= data.pullDuration) ||
                      (IsFree && grounded != (State == PlayerAction.Grounded)))
+            {
+                ReleasePull();
                 Enter(grounded ? PlayerAction.Grounded : PlayerAction.Airborne);
+            }
+        }
+
+        private void ReleasePull()
+        {
+            if (State == PlayerAction.Pull) body.EndPull();
         }
     }
 }

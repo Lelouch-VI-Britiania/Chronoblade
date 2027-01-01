@@ -31,7 +31,8 @@ namespace Chronoblade.CombatSystem
             float crouch = state == PlayerAction.Dodge || state == PlayerAction.Impact ? 1 : 0;
             float rush = state == PlayerAction.Dash ? 1 : 0;
             float plunge = state == PlayerAction.Plunge ? 1 : 0;
-            float lean = 3 + run * 16 + crouch * 34 + rush * 40 + plunge * 26;
+            float pull = state == PlayerAction.Pull ? 1 : 0;
+            float lean = 3 + run * 16 + crouch * 34 + rush * 40 + plunge * 26 - pull * 14;
             float twist = -13 + swing * 12;
             float swordPitch = 23 - run * 12 + plunge * 58;
             float swordYaw = 122 + run * 33 - plunge * 111;
@@ -60,9 +61,9 @@ namespace Chronoblade.CombatSystem
             pelvis.localPosition = restPosition + Vector3.up * (.006f * Mathf.Sin(breath) - drop);
             chest.localRotation = Quaternion.Euler(lean, twist, crouch * 24 - swing * 4);
             head.localRotation = Quaternion.Euler(-lean * .63f, -twist * .73f, -crouch * 12);
-            left.upperArm.localRotation = Quaternion.Euler(6 - swing * 44 - air * 25, 0, -7 - air * 42);
-            left.forearm.localRotation = Quaternion.Euler(-20 - 51 * run - crouch * 36, 0, 0);
-            right.upperArm.localRotation = Quaternion.Euler(arm, 0, 10 + recoil * 18);
+            left.upperArm.localRotation = Quaternion.Euler(6 - swing * 44 - air * 25 - pull * 78, pull * 18, -7 - air * 42 - pull * 16);
+            left.forearm.localRotation = Quaternion.Euler(-20 - 51 * run - crouch * 36 - pull * 22, 0, 0);
+            right.upperArm.localRotation = Quaternion.Euler(arm + pull * 18, 0, 10 + recoil * 18);
             right.forearm.localRotation = Quaternion.Euler(elbow, 0, -5);
             weapon.rotation = transform.rotation * Quaternion.Euler(swordPitch, swordYaw, 14);
             sash.localRotation = Quaternion.Euler(run * 28 + 9 * Mathf.Sin(breath * 2), swing * 11, 0);
