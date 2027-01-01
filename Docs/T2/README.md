@@ -14,6 +14,7 @@
 | 定向闪避，无方向时后撤 | 左 Shift | B |
 | 地面 / 空中轻击，每段单独按下 | 鼠标左键或 J | X |
 | 地面挑空 / 空中下劈 | 鼠标右键或 K | Y |
+| 拉近正面可拉目标 | E | RT |
 | 测试受击，每次 5 点伤害 | H | 十字键下 |
 | 重置练习场 | Backspace | View / Select |
 
@@ -28,7 +29,8 @@
 3. **缓冲**：第一击后约 0.10 秒再点一次左键并松开，到 0.18 秒衔接窗口应自动接第二击。用自动测试核对 150 / 151 毫秒边界，手感判断不能替代时间戳测试。
 4. **取消与免疫**：第一击命中时按左 Shift，角色应跳过剩余收招进入闪避。提示“无敌”时按 H，生命不变；结束后按 H，生命减少 5。冲刺中也应受到伤害。无方向闪避后撤，有方向则向输入方向移动。
 5. **移动与落地**：试走斜线、冲到圆台边缘、跳跃后右键下劈。角色应停在边界内，下劈接触地面后才触发冲击，不会自动再挑空。
-6. **调参回归**：停止 Play，复制 `Assets/Chronoblade/Config/Moves/PlayerDefaults.asset`，把副本赋给 `Assets/Chronoblade/Config/Characters/Rei.asset` 的 `Controller Config`。在副本的 `Tuning → Ground 1 → Dodge From` 从 0.14 改到 0.32，再在约 0.20 秒按闪避，应等到新窗口才取消。恢复 `Rei` 指向默认资产后再跑基准测试。调参只改配置资产。
+6. **拉近**：先走开再面朝训练靶按 E 或 RT。靶应被拉到身前连段距离，左下角显示拉近。靶已在近处时不应被推远。靶被挑空后按拉近，应提示空中目标无法拉近。
+7. **调参回归**：停止 Play，复制 `Assets/Chronoblade/Config/Moves/PlayerDefaults.asset`，把副本赋给 `Assets/Chronoblade/Config/Characters/Rei.asset` 的 `Controller Config`。在副本的 `Tuning → Ground 1 → Dodge From` 从 0.14 改到 0.32，再在约 0.20 秒按闪避，应等到新窗口才取消。恢复 `Rei` 指向默认资产后再跑基准测试。调参只改配置资产。
 
 ## 文件与场景连接
 

@@ -10,6 +10,7 @@ namespace Chronoblade.Controls
         private readonly InputActionMap map;
         private readonly InputAction move;
         private readonly Action<PlayerCommand, double> submit;
+        private bool pullTriggerHeld;
 
         public PlayerInputReader(InputActionAsset controls, Action<PlayerCommand, double> submit)
         {
@@ -26,7 +27,31 @@ namespace Chronoblade.Controls
             Bind("Jump", PlayerCommand.Jump, "<Keyboard>/space", "<Gamepad>/buttonSouth");
             Bind("Dodge", PlayerCommand.Dodge, "<Keyboard>/leftShift", "<Gamepad>/buttonEast");
             Bind("Dash", PlayerCommand.Dash, "<Keyboard>/leftCtrl", "<Gamepad>/leftStickPress");
+            Bind("Pull", PlayerCommand.Pull, "<Keyboard>/e", "<Gamepad>/rightTrigger");
+            StripTrigger(map.FindAction("Pull"));
             map.Enable();
+        }
+
+        // Right trigger uses the documented 0.55 / 0.35 hysteresis and does not repeat while held.
+        public void PollPull(double time)
+        {
+            Gamepad pad = Gamepad.current;
+            float trigger = pad == null ? 0 : pad.rightTrigger.ReadValue();
+            if (!pullTriggerHeld && trigger >= 0.55f)
+            {
+                pullTriggerHeld = true;
+                submit(PlayerCommand.Pull, time);
+            }
+            else if (pullTriggerHeld && trigger <= 0.35f)
+                pullTriggerHeld = false;
+        }
+
+        private static void StripTrigger(InputAction action)
+        {
+            if (action == null) return;
+            for (int i = action.bindings.Count - 1; i >= 0; i--)
+                if (action.bindings[i].path == "<Gamepad>/rightTrigger")
+                    action.ChangeBinding(i).Erase();
         }
 
         private void Bind(string name, PlayerCommand command, string key, string pad)

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Chronoblade.LevelTimeline
 {
-    public sealed class StreetEnemy : MonoBehaviour, ITimeAffected, IHitTarget
+    public sealed class StreetEnemy : MonoBehaviour, ITimeAffected, IHitTarget, IPullable
     {
         [SerializeField] private int health = 48;
         [SerializeField] private int damage = 8;
@@ -18,8 +18,9 @@ namespace Chronoblade.LevelTimeline
         private Transform body;
         private Vector3 homeScale, homePosition;
         private Quaternion homeTurn;
-        private float wait, warning, lift, climb, recoil, stride, strike, fade;
-        private bool airborne, chasing;
+        private float wait, warning, warningSpan, lift, climb, recoil, stride, strike, fade;
+        private bool airborne, chasing, pulling;
+        private int combo;
 
         public int Remaining { get; private set; }
         public float Fraction => health <= 0 ? 0 : Remaining / (float)health;
@@ -27,6 +28,14 @@ namespace Chronoblade.LevelTimeline
         public bool IsStopImmune => anchored;
         public bool Engaged { get; set; }
         public bool Present => Remaining > 0 || fade > 0;
+        public int StrikeSerial { get; private set; }
+        public float Hitstun { get; private set; }
+        public event System.Action<StreetEnemy, int> PerfectDodge;
+        public bool Alive => Remaining > 0;
+        public bool Anchored => anchored;
+        public bool Boss => false;
+        public bool Airborne => airborne;
+        public Vector3 PullPosition => transform.position;
 
         private void LateUpdate()
         {
@@ -60,9 +69,41 @@ namespace Chronoblade.LevelTimeline
             ring.startColor = ring.endColor = new Color(1, .035f, .018f);
         }
 
-        public bool TryHit(PlayerAction action, int amount)
+        public bool TryHit(PlayerAction action, int amount) => TryHit(action, amount, .22f);
+
+        public bool TryHit(PlayerAction action, int amount, float hitstun)
         {
             if (Remaining == 0) return false;
+            var hurtbox = GetComponent<Hurtbox>();
+            if (hurtbox != null && !hurtbox.Open) return false;
+            Remaining = Mathf.Max(0, Remaining - amount);
+            if (Remaining == 0)
+            {
+                if (ring != null) ring.enabled = false;
+                warning = 0;
+                fade = .46f;
+                Hitstun = 0;
+                return true;
+            }
+
+            recoil = Mathf.Max(.12f, hitstun * .45f);
+            Hitstun = Mathf.Max(0f, hitstun);
+            Knock(action);
+            if (anchored) return true;
+            warning = 0;
+            combo = 0;
+            if (ring != null) ring.enabled = false;
+            wait = Mathf.Max(.22f, Hitstun);
+            if (action == PlayerAction.Launcher) { airborne = true; climb = 9.4f; }
+            if (airborne && (action == PlayerAction.Air1 || action == PlayerAction.Air2 || action == PlayerAction.Air3))
+                climb = Mathf.Max(2.8f, climb);
+            if (action == PlayerAction.Impact) climb = -21;
+            return true;
+        }
+
+        public bool ApplyBurst(int amount)
+        {
+            if (Remaining == 0 || amount <= 0) return false;
             Remaining = Mathf.Max(0, Remaining - amount);
             if (Remaining == 0)
             {
@@ -73,24 +114,55 @@ namespace Chronoblade.LevelTimeline
             }
 
             recoil = .12f;
-            if (anchored) return true;
+            if (!anchored)
+            {
+                airborne = true;
+                climb = Mathf.Max(climb, 6.2f);
+            }
+            return true;
+        }
+
+        public void BeginPull()
+        {
+            if (!Alive || Anchored || Boss || Airborne) return;
+            pulling = true;
             warning = 0;
             if (ring != null) ring.enabled = false;
-            wait = .28f;
-            if (action == PlayerAction.Launcher) { airborne = true; climb = 9.4f; }
-            if (airborne && (action == PlayerAction.Air1 || action == PlayerAction.Air2 || action == PlayerAction.Air3))
-                climb = Mathf.Max(2.8f, climb);
-            if (action == PlayerAction.Impact) climb = -21;
-            return true;
+        }
+
+        public void MovePull(Vector3 world)
+        {
+            if (!pulling) return;
+            world.x = Mathf.Clamp(world.x, -5.4f, 5.4f);
+            world.y = transform.position.y;
+            transform.position = world;
+        }
+
+        public void EndPull()
+        {
+            if (!pulling) return;
+            pulling = false;
+            wait = Mathf.Max(wait, .18f);
         }
 
         public void Tick(float deltaSeconds)
         {
             if (Remaining == 0) return;
+            if (pulling)
+            {
+                Animate(deltaSeconds);
+                return;
+            }
 
             recoil = Mathf.Max(0, recoil - deltaSeconds);
             strike = Mathf.Max(0, strike - deltaSeconds);
+            Hitstun = Mathf.Max(0, Hitstun - deltaSeconds);
             chasing = false;
+            if (!anchored && Hitstun > 0 && !airborne)
+            {
+                Animate(deltaSeconds);
+                return;
+            }
             Vector3 offset = player.transform.position - transform.position;
             offset.y = 0;
             if (airborne)
@@ -106,14 +178,27 @@ namespace Chronoblade.LevelTimeline
             if (Warning)
             {
                 warning = Mathf.Max(0, warning - deltaSeconds);
-                ring.widthMultiplier = Mathf.Lerp(.26f, .04f, warning / windup);
+                ring.widthMultiplier = Mathf.Lerp(.26f, .04f, warning / Mathf.Max(.01f, warningSpan));
                 if (!Warning)
                 {
                     ring.enabled = false;
                     strike = .2f;
-                    if (offset.magnitude <= range && player.transform.position.y < 1.1f)
-                        player.TryHit(PlayerAction.Ground1, damage);
-                    wait = 1.25f;
+                    if (StrikeConnects(offset))
+                    {
+                        StrikeSerial++;
+                        if (!player.TryHit(PlayerAction.Ground1, damage) && player.AbsorbedByDodge)
+                            PerfectDodge?.Invoke(this, StrikeSerial);
+                    }
+                    if (!anchored && combo == 0 && offset.magnitude < range + .55f)
+                    {
+                        combo = 1;
+                        wait = .30f;
+                    }
+                    else
+                    {
+                        combo = 0;
+                        wait = anchored ? 1.35f : 1.05f;
+                    }
                 }
                 Animate(deltaSeconds);
                 return;
@@ -146,7 +231,8 @@ namespace Chronoblade.LevelTimeline
 
             // Lock the attack centre when the warning appears. Leaving the ring, jumping
             // over the sweep or dodging its impact are all valid counters.
-            warning = windup;
+            warningSpan = combo > 0 ? windup * .62f : windup;
+            warning = warningSpan;
             ring.enabled = true;
             for (int i = 0; i < ring.positionCount; i++)
             {
@@ -154,6 +240,27 @@ namespace Chronoblade.LevelTimeline
                 ring.SetPosition(i, transform.position + new Vector3(Mathf.Sin(angle) * range, .05f, Mathf.Cos(angle) * range));
             }
             Animate(deltaSeconds);
+        }
+
+        private void Knock(PlayerAction action)
+        {
+            if (anchored || player == null) return;
+            Vector3 away = transform.position - player.transform.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < .01f) away = -player.transform.forward;
+            float push = action == PlayerAction.Ground3 || action == PlayerAction.Impact || action == PlayerAction.Air3
+                ? .46f : .24f;
+            Vector3 next = transform.position + away.normalized * push;
+            next.x = Mathf.Clamp(next.x, -5.4f, 5.4f);
+            transform.position = next;
+        }
+
+        private bool StrikeConnects(Vector3 offset)
+        {
+            if (player.transform.position.y >= 1.1f) return false;
+            Hurtbox hurt = player.Hurtbox;
+            if (hurt != null) return hurt.Covers(transform.position, range);
+            return offset.magnitude <= range;
         }
 
         private void Animate(float deltaSeconds)

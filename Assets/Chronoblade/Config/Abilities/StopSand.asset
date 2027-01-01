@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4eaee6782663432190210840e5836f98, type: 3}
+  m_Name: StopSand
+  m_EditorClassIdentifier:
+  tuning:
+    sandCap: 100
+    sandStart: 60
+    stopCost: 15
+    stopDrainPerSecond: 20
+    stopSeconds: 2.4
+    stopCooldown: 5.5
+    stopDamageScale: 0.6
+    hitSand: 3
+    hitSandPerAttack: 6
+    perfectDodgeSand: 12
+    rankUpSand: 8
+    anchorSand: 25
+    maxLagStacks: 5
+    burstPerStack: 7
+    anchorHealth: 28
+    hasteSeconds: 4
+    hasteCooldown: 7
+    hasteActionScale: 1.35
+    hasteMoveScale: 1.35
+    hasteDamageTaken: 1.25
+    hasteDrainPerSecond: 10
+    rewindCooldown: 6
+    rewindLookback: 2.5
+    rewindMinLookback: 2
+    rewindHurtSeconds: 1
+    rewindHurtScale: 1.3
+    rewindSandCost: 30
+    hasteSandCost: 10

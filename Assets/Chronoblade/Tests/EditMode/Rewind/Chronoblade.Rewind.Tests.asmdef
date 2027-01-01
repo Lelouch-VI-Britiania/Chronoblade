@@ -1,0 +1,6 @@
+{
+  "name": "Chronoblade.Rewind.Tests",
+  "references": ["Chronoblade.Rewind.Core"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

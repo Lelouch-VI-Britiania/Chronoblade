@@ -27,6 +27,16 @@ namespace Chronoblade.Tests
                 Sweeps.Add(action);
                 return TargetInRange;
             }
+
+            public PullRefusal NextPull = PullRefusal.None;
+            public int PullAdvances;
+            public int PullEnds;
+
+            public PullRefusal BeginPull() => NextPull;
+
+            public void AdvancePull(float elapsed, float duration) => PullAdvances++;
+
+            public void EndPull() => PullEnds++;
         }
 
         private FloorBody body;
@@ -83,6 +93,7 @@ namespace Chronoblade.Tests
                 if (tuning.Attack(state) != null) Assert.That(body.Sweeps.Contains(state), Is.True, state.ToString());
             Assert.That(body.Height, Is.EqualTo(0));
             Assert.That(player.BufferedCount, Is.EqualTo(0));
+            Assert.That(player.AttackSerial, Is.EqualTo(8));
         }
 
         [TestCase(0.150, PlayerAction.Ground2)]
@@ -101,6 +112,7 @@ namespace Chronoblade.Tests
         [Test]
         public void EarlyDodgeWaitsUntilRecoveryThenBeatsQueuedAttack()
         {
+            tuning.ground1.chainStart = .20f;
             tuning.ground1.dodgeFrom = .18f;
             player.Enqueue(PlayerCommand.Light, 0);
             player.Enqueue(PlayerCommand.Light, .09);
@@ -199,10 +211,79 @@ namespace Chronoblade.Tests
         }
 
         [Test]
+        public void HitstunLocksActionsAndDodgeInvulnerabilityStillRejectsDamage()
+        {
+            player.Enqueue(PlayerCommand.Light, 0);
+            player.AdvanceTo(.1);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Ground1));
+            Assert.That(player.TryTakeDamage(5), Is.True);
+            Assert.That(player.Stunned, Is.True);
+            Assert.That(player.Health, Is.EqualTo(tuning.maxHealth - 5));
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+            player.Enqueue(PlayerCommand.Light, .11);
+            player.AdvanceTo(.2);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+            player.AdvanceTo(.1 + tuning.hitstun + .02);
+            Assert.That(player.Stunned, Is.False);
+            player.Enqueue(PlayerCommand.Dodge, .1 + tuning.hitstun + .03);
+            player.AdvanceTo(.1 + tuning.hitstun + .08);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Dodge));
+            player.AdvanceTo(.1 + tuning.hitstun + .08 + tuning.invulnerableFrom);
+            Assert.That(player.TryTakeDamage(5), Is.False);
+            Assert.That(player.Health, Is.EqualTo(tuning.maxHealth - 5));
+        }
+
+        [Test]
         public void InvalidWindowIsRejectedBeforeSimulation()
         {
             tuning.air2.chainStart = tuning.air2.hitStart;
             Assert.Throws<System.ArgumentException>(() => new PlayerMachine(tuning, body));
+        }
+
+        [Test]
+        public void SuccessfulPullEntersPullThenReturnsToGround()
+        {
+            player.Enqueue(PlayerCommand.Pull, 0);
+            player.AdvanceTo(.05);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Pull));
+            Assert.That(player.LastPull, Is.EqualTo(PullRefusal.None));
+            player.AdvanceTo(.40);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+            Assert.That(body.PullAdvances, Is.GreaterThan(0));
+            Assert.That(body.PullEnds, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RefusedPullKeepsTheCurrentActionAndReportsWhy()
+        {
+            body.NextPull = PullRefusal.Anchored;
+            player.Enqueue(PlayerCommand.Pull, 0);
+            player.AdvanceTo(.05);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+            Assert.That(player.LastPull, Is.EqualTo(PullRefusal.Anchored));
+            Assert.That(body.PullAdvances, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void PullCanChainIntoALightAttackInsideTheWindow()
+        {
+            player.Enqueue(PlayerCommand.Pull, 0);
+            player.Enqueue(PlayerCommand.Light, .22);
+            player.AdvanceTo(.24);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Ground1));
+            Assert.That(body.PullEnds, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void DodgeCancelsPullAfterTheConfiguredWindow()
+        {
+            player.Enqueue(PlayerCommand.Pull, 0);
+            player.Enqueue(PlayerCommand.Dodge, .10);
+            player.AdvanceTo(.16);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Pull));
+            player.AdvanceTo(.20);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Dodge));
+            Assert.That(body.PullEnds, Is.EqualTo(1));
         }
     }
 }

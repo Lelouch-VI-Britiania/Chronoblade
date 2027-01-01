@@ -42,6 +42,8 @@ namespace Chronoblade.CombatSystem
         private Camera view;
         private Vector3 sight;
         private AudioSource motion, contact;
+        private float snapUntil;
+        private PullRefusal lastSnap;
 
         private void Awake()
         {
@@ -67,11 +69,19 @@ namespace Chronoblade.CombatSystem
         private void Bind(PlayerMachine next)
         {
             if (machine == next) return;
-            if (machine != null) machine.Entered -= OnMove;
+            if (machine != null)
+            {
+                machine.Entered -= OnMove;
+                machine.PullResolved -= OnPull;
+            }
             System.Array.Clear(traces, 0, traces.Length);
             nextHitSound = 0;
             machine = next;
-            if (machine != null) machine.Entered += OnMove;
+            if (machine != null)
+            {
+                machine.Entered += OnMove;
+                machine.PullResolved += OnPull;
+            }
         }
 
         private void OnDisable()
@@ -80,6 +90,7 @@ namespace Chronoblade.CombatSystem
             Bind(null);
             motion.Stop();
             contact.Stop();
+            snapUntil = 0;
         }
 
         private void OnDestroy()
@@ -111,6 +122,15 @@ namespace Chronoblade.CombatSystem
             motion.pitch = Heavy(action) || action == PlayerAction.Plunge ? .81f :
                            Reverse(action) || action == PlayerAction.Dodge ? 1.11f : 1;
             if (clip != null) motion.PlayOneShot(clip, clip == impact ? .42f : .33f);
+        }
+
+        private void OnPull(PullRefusal refusal)
+        {
+            lastSnap = refusal;
+            snapUntil = Time.unscaledTime + (refusal == PullRefusal.None ? .08f : .22f);
+            if (rush == null) return;
+            motion.pitch = refusal == PullRefusal.None ? 1.18f : .74f;
+            motion.PlayOneShot(rush, refusal == PullRefusal.None ? .28f : .22f);
         }
 
         private void OnHit(Vector3 point, PlayerAction action)
@@ -147,8 +167,11 @@ namespace Chronoblade.CombatSystem
                 if (i >= Moves) e.Live = Scatter(e, t, false);
                 else if (e.Action == PlayerAction.Impact) e.Live = Shock(e, t);
                 else if (e.Attack != null) e.Live = Sweep(e, t);
+                else if (e.Action == PlayerAction.Pull) e.Live = Tether(e, t);
                 else e.Live = Wake(e, (float)(now - e.Last) / .14f);
             }
+            if (Time.unscaledTime < snapUntil && lastSnap != PullRefusal.None)
+                Snap(1 - (snapUntil - Time.unscaledTime) / .22f);
             if (vertices.Count == 0) return;
             mesh.Clear();
             mesh.SetVertices(vertices);
@@ -195,6 +218,46 @@ namespace Chronoblade.CombatSystem
                 Band(p + w * .16f, w * .026f, Violet, glow * .65f, stride);
             }
             return true;
+        }
+
+        private bool Tether(in Trace e, float t)
+        {
+            if (machine == null || machine.State != PlayerAction.Pull) return t < .12f;
+            Vector3 from = transform.position + Vector3.up * (height * .62f) + transform.right * -.18f;
+            Vector3 to = player.PullPoint + Vector3.up * 1.05f;
+            Vector3 delta = to - from;
+            float length = delta.magnitude;
+            if (length < .05f) return true;
+            Vector3 dir = delta / length;
+            Vector3 side = Vector3.Cross(sight, dir);
+            if (side.sqrMagnitude < 1e-5f) side = transform.right;
+            side.Normalize();
+            int ticks = Mathf.Clamp(Mathf.RoundToInt(length * 3.2f), 6, 28);
+            float slide = Mathf.Repeat(t * 4.4f, 1f);
+            for (int i = 0; i <= ticks; i++)
+            {
+                float u = i / (float)ticks;
+                Vector3 p = Vector3.Lerp(from, to, u);
+                float mark = Mathf.Abs(Mathf.Repeat(u * ticks - slide, 1f) - .5f);
+                float glow = (.35f + .65f * (1 - mark * 2)) * Mathf.Clamp01(1.1f - t / Mathf.Max(.12f, player.Tuning.pullDuration));
+                int stride = i == 0 ? 0 : 6;
+                Band(p, side * .035f, Ice, glow, stride);
+                Band(p + Vector3.up * .02f, side * .012f, Gold, glow * .8f, stride);
+            }
+            return true;
+        }
+
+        private void Snap(float t)
+        {
+            float glow = 1 - Mathf.Clamp01(t);
+            Vector3 origin = transform.position + Vector3.up * (height * .6f) + transform.forward * .7f;
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * .63f;
+                Vector3 dir = transform.rotation * new Vector3(Mathf.Cos(a), .2f + .15f * (i % 3), Mathf.Sin(a));
+                Vector3 p = origin + dir * (.12f + t * .55f);
+                Shard(p, dir * (.18f * glow), .03f, lastSnap == PullRefusal.Anchored ? Gold : Ice, glow);
+            }
         }
 
         private bool Wake(in Trace e, float fade)

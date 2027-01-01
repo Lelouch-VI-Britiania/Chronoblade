@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Rewind.Core",
+  "rootNamespace": "Chronoblade.RewindSystem",
+  "noEngineReferences": true
+}
