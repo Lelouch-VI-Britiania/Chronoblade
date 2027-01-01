@@ -11,7 +11,7 @@
 1. 在 Unity Hub 安装 Unity 6.3 LTS **6000.3.31f1**，选择 **Add project from disk**，指向包含 `Assets`、`Packages` 和 `ProjectSettings` 的根目录。
 2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
 3. 在 `Assets/Chronoblade/Scenes/` 打开目标场景。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
-4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时冻住普通守卫，金色锚定守卫仍会行动。
+4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时消耗时砂并冻住普通守卫，金色锚定守卫仍会行动。停时中命中冻结目标会叠时滞，解除时结算时爆。
 5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键或 J 轻击、右键或 K 挑空或下劈。Backspace 重置。
 6. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
 
@@ -42,7 +42,8 @@
 打开 **Window → General → Test Runner**，分别执行：
 
 - **EditMode** → `Chronoblade.Timing.Tests`：局部时钟 7 项、停时冷却 2 项，以及 `TimeManager` 的分域停时、倍率、注册和注销。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
-- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试。
+- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试，以及停时伤害倍率、时滞叠层与时爆结算。
+- **EditMode** → `Chronoblade.Ability.Tests`：时砂初始值、停时扣砂、失败不扣砂、命中与完美闪避、升档和时印返还，以及上限与战点重置。
 - **EditMode** → `Chronoblade.Route.Tests`：暮桥区三处封锁不能跳过，清场后才能走向终点。
 - **PlayMode** → `Chronoblade.Lab.Tests`：时间域、T2 场景，以及 DuskStreet 按住前进后仍贴地。运行时请勿操作键鼠或手柄。此测试不验证最终画面。
 
@@ -59,10 +60,12 @@
 out=$(mktemp -d)
 mcs -target:library -warnaserror -out:"$out/Core.dll" \
   Assets/Chronoblade/Runtime/Timing/*.cs Assets/Chronoblade/Runtime/CombatSystem/Core/*.cs \
+  Assets/Chronoblade/Runtime/AbilitySystem/Core/*.cs \
   Assets/Chronoblade/Runtime/LevelTimeline/Core/*.cs
 mcs -target:library -warnaserror -out:"$out/Core.Tests.dll" -r:"$out/Core.dll" \
   -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll \
   Assets/Chronoblade/Tests/EditMode/*.cs Assets/Chronoblade/Tests/EditMode/Combat/*.cs \
+  Assets/Chronoblade/Tests/EditMode/Ability/*.cs \
   Assets/Chronoblade/Tests/EditMode/District/*.cs
 nunit-console -nologo -labels -xml="$out/results.xml" "$out/Core.Tests.dll"
 ```

@@ -43,6 +43,7 @@ namespace Chronoblade.CombatSystem
         public bool Invulnerable => State == PlayerAction.Dodge &&
             Elapsed >= data.invulnerableFrom && Elapsed < data.invulnerableUntil;
         public int Health { get; private set; }
+        public int AttackSerial { get; private set; }
         public int BufferedCount => pending.Count;
         public event Action<PlayerAction> Entered;
         private bool IsFree => State == PlayerAction.Grounded || State == PlayerAction.Airborne;
@@ -164,6 +165,7 @@ namespace Chronoblade.CombatSystem
             State = state;
             age = 0;
             connected = false;
+            if (data.Attack(state) != null) AttackSerial++;
             Entered?.Invoke(state);
         }
 

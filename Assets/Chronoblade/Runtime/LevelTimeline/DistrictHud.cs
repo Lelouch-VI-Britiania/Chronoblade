@@ -56,8 +56,11 @@ namespace Chronoblade.LevelTimeline
 
             string stopLine = run.Stopped ? $"停时中   {run.StopRemaining:0.0}" :
                 run.StopWait > 0 ? $"停时冷却   {run.StopWait:0.0}" : "Q / LB   停时";
-            Box(32, 116, 268, 36, Ink);
-            Text(48, 122, 16, stopLine, run.Stopped ? Turquoise : Gold);
+            Box(32, 116, 268, 58, Ink);
+            Text(48, 120, 16, stopLine, run.Stopped ? Turquoise : Gold);
+            Text(48, 142, 15, $"时砂   {run.Sand} / {run.SandCap}", run.SandShort ? Danger : Turquoise);
+            Box(168, 148, 112, 6, Color.gray);
+            Box(168, 148, 112f * run.Sand / run.SandCap, 6, run.SandShort ? Danger : Turquoise);
 
             Box(width - 321, 28, 289, 88, Ink);
             Box(width - 321, 28, 3, 88, combat ? Danger : Gold);
@@ -72,6 +75,8 @@ namespace Chronoblade.LevelTimeline
                 float x = screen.x * width - 40, y = (1 - screen.y) * height;
                 Box(x - 2, y - 2, 84, 9, Ink);
                 Box(x, y, 80 * enemy.Fraction, 5, enemy.IsStopImmune ? Gold : Danger);
+                int stacks = run.LagOn(enemy);
+                if (stacks > 0) Text(x, y - 18, 14, $"时滞 {stacks}", Turquoise);
                 if (enemy.Warning) Text(x - 20, y - 37, 17, "即将横扫", Danger);
             }
 
@@ -79,7 +84,11 @@ namespace Chronoblade.LevelTimeline
                 ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   LB 停时   右摇杆 环视"
                 : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   Q 停时   C 回正";
             if (run.Stopped)
-                hint = "普通守卫已停     /     金色锚定守卫仍可行动     /     再按 Q 或 LB 解除";
+                hint = "普通守卫已停     /     金色锚定守卫仍可行动     /     命中叠时滞     /     再按 Q 或 LB 解除";
+            else if (Time.unscaledTime < run.BurstFlashUntil)
+                hint = $"时爆    /    {run.LastBurstTargets} 个目标";
+            else if (run.StopRefused && run.SandShort)
+                hint = $"时砂不足    /    停时需要 {run.StopCost}";
             else if (combat && route.Cleared > 0)
                 hint = "红圈出现时闪避或跳出范围      /      金色守卫无法挑空，出招时不会被轻击打断";
             if (route.Phase == RoutePhase.Exit) hint = "封锁已解除    /    前往路尽头的光环，离开暮桥区";

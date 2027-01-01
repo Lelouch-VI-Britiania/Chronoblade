@@ -290,6 +290,8 @@ MonoBehaviour:
   guard: {fileID: 11400000, guid: b00ec4e678a2464eb974f8b3ae82242d, type: 3}
   barrier: {fileID: 210001}
   exitBeacon: {fileID: 220001}
+  abilities: {fileID: 11400000, guid: dce412fd58b84968848ecb8ed53679c6, type: 2}
+  anchorMaterial: {fileID: 2100000, guid: a31956b75ef34296a136e68f16718704, type: 2}
   stopSeconds: 2.4
   stopCooldown: 5.5
 --- !u!114 &330585549

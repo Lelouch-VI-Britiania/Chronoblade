@@ -6,6 +6,8 @@
     "Chronoblade.Timing",
     "Chronoblade.Combat.Core",
     "Chronoblade.Combat",
+    "Chronoblade.Ability.Core",
+    "Chronoblade.Ability",
     "Unity.InputSystem"
   ]
 }

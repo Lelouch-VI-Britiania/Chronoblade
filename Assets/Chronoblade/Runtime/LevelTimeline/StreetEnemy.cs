@@ -27,6 +27,8 @@ namespace Chronoblade.LevelTimeline
         public bool IsStopImmune => anchored;
         public bool Engaged { get; set; }
         public bool Present => Remaining > 0 || fade > 0;
+        public int StrikeSerial { get; private set; }
+        public event System.Action<StreetEnemy, int> PerfectDodge;
 
         private void LateUpdate()
         {
@@ -84,6 +86,22 @@ namespace Chronoblade.LevelTimeline
             return true;
         }
 
+        public bool ApplyBurst(int amount)
+        {
+            if (Remaining == 0 || amount <= 0) return false;
+            Remaining = Mathf.Max(0, Remaining - amount);
+            if (Remaining == 0)
+            {
+                if (ring != null) ring.enabled = false;
+                warning = 0;
+                fade = .46f;
+                return true;
+            }
+
+            recoil = .12f;
+            return true;
+        }
+
         public void Tick(float deltaSeconds)
         {
             if (Remaining == 0) return;
@@ -112,7 +130,11 @@ namespace Chronoblade.LevelTimeline
                     ring.enabled = false;
                     strike = .2f;
                     if (offset.magnitude <= range && player.transform.position.y < 1.1f)
-                        player.TryHit(PlayerAction.Ground1, damage);
+                    {
+                        StrikeSerial++;
+                        if (!player.TryHit(PlayerAction.Ground1, damage) && player.AbsorbedByDodge)
+                            PerfectDodge?.Invoke(this, StrikeSerial);
+                    }
                     wait = 1.25f;
                 }
                 Animate(deltaSeconds);

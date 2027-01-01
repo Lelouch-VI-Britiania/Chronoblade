@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Ability",
+  "rootNamespace": "Chronoblade.AbilitySystem",
+  "references": ["Chronoblade.Ability.Core"]
+}

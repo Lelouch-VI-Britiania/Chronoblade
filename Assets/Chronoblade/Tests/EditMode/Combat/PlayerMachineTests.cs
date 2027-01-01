@@ -83,6 +83,7 @@ namespace Chronoblade.Tests
                 if (tuning.Attack(state) != null) Assert.That(body.Sweeps.Contains(state), Is.True, state.ToString());
             Assert.That(body.Height, Is.EqualTo(0));
             Assert.That(player.BufferedCount, Is.EqualTo(0));
+            Assert.That(player.AttackSerial, Is.EqualTo(8));
         }
 
         [TestCase(0.150, PlayerAction.Ground2)]

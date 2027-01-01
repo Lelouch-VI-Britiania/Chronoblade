@@ -1,0 +1,6 @@
+{
+  "name": "Chronoblade.Ability.Tests",
+  "references": ["Chronoblade.Ability.Core"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

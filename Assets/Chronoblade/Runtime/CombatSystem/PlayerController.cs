@@ -31,7 +31,11 @@ namespace Chronoblade.CombatSystem
         public CharacterProfile Character => character;
         public PlayerTuning Tuning => character.controllerConfig.tuning;
         public Transform NearbyTarget { get; set; }
+        public float OutgoingScale { get; set; } = 1f;
+        public bool AbsorbedByDodge { get; private set; }
         public event System.Action<Vector3, PlayerAction> HitConfirmed;
+        public event System.Action<IHitTarget, PlayerAction, int> HitLanded;
+        public event System.Action Harmed;
 
         private void OnEnable()
         {
@@ -106,14 +110,28 @@ namespace Chronoblade.CombatSystem
                 Vector3 contact = overlaps[i].isTrigger
                     ? overlaps[i].bounds.center
                     : overlaps[i].ClosestPoint(center);
-                if (!target.TryHit(action, attack.damage)) continue;
+                int damage = CombatMath.ScaleDamage(attack.damage, OutgoingScale);
+                if (!target.TryHit(action, damage)) continue;
                 connected = true;
                 HitConfirmed?.Invoke(contact, action);
+                HitLanded?.Invoke(target, action, Machine.AttackSerial);
             }
             return connected;
         }
 
-        public bool TryHit(PlayerAction action, int damage) =>
-            isActiveAndEnabled && Machine.TryTakeDamage(damage);
+        public bool TryHit(PlayerAction action, int damage)
+        {
+            AbsorbedByDodge = false;
+            if (!isActiveAndEnabled || Machine == null) return false;
+            if (Machine.Invulnerable)
+            {
+                AbsorbedByDodge = Machine.State == PlayerAction.Dodge;
+                return false;
+            }
+
+            bool hurt = Machine.TryTakeDamage(damage);
+            if (hurt) Harmed?.Invoke();
+            return hurt;
+        }
     }
 }
