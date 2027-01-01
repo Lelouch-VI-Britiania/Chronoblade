@@ -5,7 +5,7 @@ namespace Chronoblade.CombatSystem
     public enum PlayerAction
     {
         Grounded, Airborne, Dash, Dodge, Ground1, Ground2, Ground3, Launcher,
-        Air1, Air2, Air3, Plunge, Impact
+        Air1, Air2, Air3, Plunge, Impact, Pull
     }
 
     [Serializable]
@@ -59,6 +59,13 @@ namespace Chronoblade.CombatSystem
         public float invulnerableUntil = 0.21f;
         public int maxHealth = 100;
         public float hitstun = 0.22f;
+        public float pullDuration = 0.32f;
+        public float pullRange = 12f;
+        public float pullLand = 1.55f;
+        public float pullMinDot = 0.22f;
+        public float pullDodgeFrom = 0.18f;
+        public float pullChainStart = 0.20f;
+        public float pullChainEnd = 0.32f;
 
         // Duration | active | follow-up | dodge | step | damage.
         public AttackSpec ground1 = new AttackSpec(.42f, .07f, .14f, .18f, .38f, .14f, .25f, 10) { hitstun = .20f };
@@ -78,6 +85,10 @@ namespace Chronoblade.CombatSystem
             airFallLimit > 0 && plungeSpeed > 0 && dashDuration > 0 && dashSpeed > 0 &&
             dodgeSpeed > 0 && invulnerableFrom >= 0 && invulnerableFrom < invulnerableUntil &&
             invulnerableUntil <= dodgeDuration && maxHealth > 0 && hitstun >= 0 &&
+            pullDuration > 0 && pullRange > pullLand && pullLand > 0 &&
+            pullMinDot >= 0 && pullMinDot < 1 &&
+            pullDodgeFrom >= 0 && pullDodgeFrom <= pullDuration &&
+            pullChainStart >= 0 && pullChainStart <= pullChainEnd && pullChainEnd <= pullDuration &&
             ground1?.Valid == true && ground2?.Valid == true && ground3?.Valid == true &&
             launcher?.Valid == true && air1?.Valid == true && air2?.Valid == true &&
             air3?.Valid == true && impact?.Valid == true;

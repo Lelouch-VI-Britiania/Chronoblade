@@ -22,12 +22,17 @@ namespace Chronoblade.CombatSystem
 
         private readonly Collider[] overlaps = new Collider[32];
         private readonly HashSet<IHitTarget> struck = new HashSet<IHitTarget>();
+        private readonly PullCandidate[] candidates = new PullCandidate[32];
+        private readonly IPullable[] bodies = new IPullable[32];
         private CharacterController motor;
         private PlayerInputReader input;
         private Transform view;
         private Vector3 direction;
         private Vector3 committedDirection;
         private Hurtbox hurtbox;
+        private IPullable pulled;
+        private Vector3 pullFrom, pullTo, pullFacing;
+        private float pullNoticeUntil;
 
         public PlayerMachine Machine { get; private set; }
         public CharacterProfile Character => character;
@@ -37,6 +42,11 @@ namespace Chronoblade.CombatSystem
         public Hurtbox Hurtbox => hurtbox;
         public bool AbsorbedByDodge { get; private set; }
         public Vector3 LastPlanarVelocity { get; private set; }
+        public Transform LockedTarget { get; set; }
+        public PullRefusal LastPull { get; private set; }
+        public bool HasPullNotice => Time.unscaledTime < pullNoticeUntil;
+        public bool Pulling => pulled != null && Machine != null && Machine.State == PlayerAction.Pull;
+        public Vector3 PullPoint => pulled != null ? pulled.PullPosition : transform.position + transform.forward * 1.2f;
         public event System.Action<Vector3, PlayerAction> HitConfirmed;
         public event System.Action<Vector3, IHitTarget, PlayerAction, int, int> HitLanded;
         public event System.Action<int> Harmed;
@@ -68,6 +78,7 @@ namespace Chronoblade.CombatSystem
             input?.Dispose();
             input = null;
             if (Machine != null) Machine.Entered -= CommitDirection;
+            EndPull();
         }
 
         private void OnApplicationFocus(bool focused) => Machine?.ResyncClock(InputState.currentTime);
@@ -76,6 +87,7 @@ namespace Chronoblade.CombatSystem
         {
             direction = input.Direction(view);
             Vector3 before = transform.position;
+            input.PollPull(InputState.currentTime);
             Machine.AdvanceTo(InputState.currentTime);
             Vector3 delta = transform.position - before;
             delta.y = 0;
@@ -99,7 +111,8 @@ namespace Chronoblade.CombatSystem
         {
             struck.Clear();
             Vector3 aim = direction;
-            if (Machine.Attack != null && NearbyTarget != null)
+            if (action == PlayerAction.Pull && pullFacing.sqrMagnitude > .01f) aim = pullFacing;
+            else if (Machine.Attack != null && NearbyTarget != null)
             {
                 Vector3 toward = Vector3.ProjectOnPlane(NearbyTarget.position - transform.position, Vector3.up);
                 if (toward.sqrMagnitude > .01f && toward.sqrMagnitude < 9f) aim = toward;
@@ -168,6 +181,89 @@ namespace Chronoblade.CombatSystem
             // A body that already owns a hurtbox is only hittable through that volume.
             if (collider.GetComponentInParent<Hurtbox>() != null) return null;
             return collider.GetComponentInParent<IHitTarget>();
+        }
+
+        PullRefusal IPlayerBody.BeginPull()
+        {
+            EndPull();
+            int lockedId = -1;
+            int count = CollectPullables(ref lockedId);
+            Vector3 facing = transform.forward;
+            PullRefusal refusal = PullSelect.Choose(
+                transform.position.x, transform.position.z, facing.x, facing.z,
+                candidates, count, lockedId, Tuning.pullRange, Tuning.pullMinDot, out int chosen);
+            LastPull = refusal;
+            pullNoticeUntil = Time.unscaledTime + 1.15f;
+            if (refusal != PullRefusal.None) return refusal;
+
+            pulled = bodies[chosen];
+            Vector3 toward = Vector3.ProjectOnPlane(pulled.PullPosition - transform.position, Vector3.up);
+            pullFacing = toward.sqrMagnitude > .01f ? toward.normalized : transform.forward;
+            transform.forward = pullFacing;
+            pullFrom = pulled.PullPosition;
+            PullReel.Landing(transform.position.x, transform.position.z, pullFacing.x, pullFacing.z,
+                pullFrom.x, pullFrom.z, Tuning.pullLand, out float landX, out float landZ);
+            pullTo = new Vector3(landX, pullFrom.y, landZ);
+            pulled.BeginPull();
+            return PullRefusal.None;
+        }
+
+        void IPlayerBody.AdvancePull(float elapsed, float duration)
+        {
+            if (pulled == null || !pulled.Alive)
+            {
+                EndPull();
+                return;
+            }
+            float t = duration <= 0 ? 1 : Mathf.Clamp01(elapsed / duration);
+            PullReel.Step(pullFrom.x, pullFrom.z, pullTo.x, pullTo.z, t, out float x, out float z);
+            pulled.MovePull(new Vector3(x, pulled.PullPosition.y, z));
+        }
+
+        void IPlayerBody.EndPull() => EndPull();
+
+        private void EndPull()
+        {
+            if (pulled == null) return;
+            pulled.EndPull();
+            pulled = null;
+        }
+
+        private int CollectPullables(ref int lockedId)
+        {
+            int found = Physics.OverlapSphereNonAlloc(
+                transform.position + Vector3.up, Tuning.pullRange, overlaps, hitLayers,
+                QueryTriggerInteraction.Collide);
+            int count = 0;
+            IPullable locked = LockedTarget == null ? null : LockedTarget.GetComponentInParent<IPullable>();
+            for (int i = 0; i < found && count < bodies.Length; i++)
+            {
+                IPullable body = overlaps[i].GetComponentInParent<IPullable>();
+                if (body == null || Contains(count, body)) continue;
+                bodies[count] = body;
+                Vector3 point = body.PullPosition;
+                candidates[count] = new PullCandidate
+                {
+                    Id = count,
+                    X = point.x,
+                    Z = point.z,
+                    Alive = body.Alive,
+                    Anchored = body.Anchored,
+                    Boss = body.Boss,
+                    Airborne = body.Airborne
+                };
+                if (locked != null && ReferenceEquals(body, locked)) lockedId = count;
+                count++;
+            }
+            if (locked != null && lockedId < 0) lockedId = int.MaxValue;
+            return count;
+        }
+
+        private bool Contains(int count, IPullable body)
+        {
+            for (int i = 0; i < count; i++)
+                if (ReferenceEquals(bodies[i], body)) return true;
+            return false;
         }
     }
 }

@@ -60,6 +60,13 @@
           "type": "Button",
           "expectedControlType": "Button",
           "initialStateCheck": false
+        },
+        {
+          "name": "Pull",
+          "id": "c4e91a70b6d24f91a4c2e8d17b9056bb",
+          "type": "Button",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
         }
       ],
       "bindings": [
@@ -236,6 +243,22 @@
           "id": "b6f3d9a72c4e41bf3d5a6c8e0f2b4d76",
           "path": "<Gamepad>/rightShoulder",
           "action": "Haste",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d5f02b81c7e34a02b5d3f9e28c0167cc",
+          "path": "<Keyboard>/e",
+          "action": "Pull",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e6a13c92d8f45b13c6e4a0f39d1278dd",
+          "path": "<Gamepad>/rightTrigger",
+          "action": "Pull",
           "isComposite": false,
           "isPartOfComposite": false
         }

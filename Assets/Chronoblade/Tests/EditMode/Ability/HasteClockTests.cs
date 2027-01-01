@@ -15,6 +15,9 @@ namespace Chronoblade.Tests
                 return Contact.Floor;
             }
             public bool Sweep(PlayerAction action, AttackSpec attack) => true;
+            public PullRefusal BeginPull() => PullRefusal.None;
+            public void AdvancePull(float elapsed, float duration) { }
+            public void EndPull() { }
         }
 
         [Test]

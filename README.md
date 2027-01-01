@@ -12,8 +12,8 @@
 1. 在 Unity Hub 安装 Unity 6.3 LTS **6000.3.31f1**，选择 **Add project from disk**，指向包含 `Assets`、`Packages` 和 `ProjectSettings` 的根目录。
 2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
 3. 在 `Assets/Chronoblade/Scenes/` 打开目标场景。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
-4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时、R 回溯、F 加速。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时消耗时砂并冻住普通守卫，金色锚定守卫仍会行动。停时中命中冻结目标会叠时滞，解除时结算时爆。回溯恢复主角约 2.5 秒前的站位与生命；加速提高攻速、移速并提前开放取消窗口，同时提高承伤。
-5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键或 J 轻击、右键或 K 挑空或下劈。Backspace 重置。
+4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、E 拉近、Q 停时、R 回溯、F 加速。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时消耗时砂并冻住普通守卫，金色锚定守卫仍会行动。E 或 RT 可把正面普通守卫拉近。停时中命中冻结目标会叠时滞，解除时结算时爆。回溯恢复主角约 2.5 秒前的站位与生命；加速提高攻速、移速并提前开放取消窗口，同时提高承伤。
+5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键或 J 轻击、右键或 K 挑空或下劈、E 或 RT 拉近。Backspace 重置。
 6. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
 
 ## 局部时间域验证场 · 手动验收
@@ -43,7 +43,7 @@
 打开 **Window → General → Test Runner**，分别执行：
 
 - **EditMode** → `Chronoblade.Timing.Tests`：局部时钟 7 项、停时冷却 2 项，以及 `TimeManager` 的分域停时、倍率、注册和注销。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
-- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试，以及 T3 风格评分、硬直、停时伤害倍率、时滞叠层与时爆结算。
+- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试，以及 T3 风格评分、硬直、拉近、停时伤害倍率、时滞叠层与时爆结算。
 - **EditMode** → `Chronoblade.Ability.Tests`：时砂初始值、停时扣砂、失败不扣砂、命中与完美闪避、升档和时印返还，以及上限与战点重置。
 - **EditMode** → `Chronoblade.Route.Tests`：暮桥区三处封锁不能跳过，清场后才能走向终点。
 - **PlayMode** → `Chronoblade.Lab.Tests`：时间域、T2 场景，以及 DuskStreet 按住前进后仍贴地。运行时请勿操作键鼠或手柄。此测试不验证最终画面。
