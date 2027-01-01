@@ -23,7 +23,7 @@ namespace Chronoblade.CombatSystem
         private readonly List<Press> pending = new List<Press>(8);
         private double origin;
         private long tick;
-        private int age;
+        private float actionTime;
         private bool grounded;
         private bool connected;
         private float verticalSpeed;
@@ -35,7 +35,7 @@ namespace Chronoblade.CombatSystem
         }
 
         public PlayerAction State { get; private set; }
-        public float Elapsed => age / (float)Frequency;
+        public float Elapsed => actionTime;
         public AttackSpec Attack => data.Attack(State);
         public bool CanChain => Attack != null && Elapsed >= Attack.chainStart && Elapsed < Attack.chainEnd &&
                                 (State != PlayerAction.Launcher || connected);
@@ -44,6 +44,11 @@ namespace Chronoblade.CombatSystem
             Elapsed >= data.invulnerableFrom && Elapsed < data.invulnerableUntil;
         public int Health { get; private set; }
         public int BufferedCount => pending.Count;
+        public float VerticalSpeed => verticalSpeed;
+        public bool Grounded => grounded;
+        public float ActionScale { get; private set; } = 1f;
+        public float MoveScale { get; private set; } = 1f;
+        public float IncomingScale { get; private set; } = 1f;
         public event Action<PlayerAction> Entered;
         private bool IsFree => State == PlayerAction.Grounded || State == PlayerAction.Airborne;
 
@@ -70,10 +75,32 @@ namespace Chronoblade.CombatSystem
             tick = 0;
         }
 
+        public void SetTempo(float actionScale, float moveScale, float incomingScale)
+        {
+            if (!(actionScale > 0) || !(moveScale > 0) || !(incomingScale > 0) ||
+                float.IsInfinity(actionScale) || float.IsInfinity(moveScale) || float.IsInfinity(incomingScale))
+                throw new ArgumentOutOfRangeException(nameof(actionScale));
+            ActionScale = actionScale;
+            MoveScale = moveScale;
+            IncomingScale = incomingScale;
+        }
+
         public bool TryTakeDamage(int amount)
         {
             if (Invulnerable || amount <= 0 || Health == 0) return false;
-            Health = Math.Max(0, Health - amount);
+            int taken = IncomingScale == 1f ? amount : Math.Max(1, (int)Math.Round(amount * IncomingScale));
+            Health = Math.Max(0, Health - taken);
+            return true;
+        }
+
+        public bool TryRestore(int health, float vertical, bool onFloor)
+        {
+            if (Health <= 0 || health <= 0) return false;
+            pending.Clear();
+            Health = Math.Min(health, data.maxHealth);
+            verticalSpeed = vertical;
+            grounded = onFloor;
+            Enter(onFloor ? PlayerAction.Grounded : PlayerAction.Airborne);
             return true;
         }
 
@@ -162,7 +189,7 @@ namespace Chronoblade.CombatSystem
         private void Enter(PlayerAction state)
         {
             State = state;
-            age = 0;
+            actionTime = 0;
             connected = false;
             Entered?.Invoke(state);
         }
@@ -171,11 +198,12 @@ namespace Chronoblade.CombatSystem
         {
             AttackSpec attack = Attack;
             float start = Elapsed;
-            float end = (age + 1) / (float)Frequency;
+            float step = Dt * (attack != null ? ActionScale : 1f);
+            float end = start + step;
             float travel = 0;
-            if (IsFree) travel = data.moveSpeed * Dt;
-            else if (State == PlayerAction.Dodge) travel = data.dodgeSpeed * Dt;
-            else if (State == PlayerAction.Dash) travel = data.dashSpeed * Dt;
+            if (IsFree) travel = data.moveSpeed * MoveScale * Dt;
+            else if (State == PlayerAction.Dodge) travel = data.dodgeSpeed * MoveScale * Dt;
+            else if (State == PlayerAction.Dash) travel = data.dashSpeed * MoveScale * Dt;
             else if (attack != null && start < attack.hitEnd)
                 travel = attack.stepDistance * (Math.Min(end, attack.hitEnd) - start) / attack.hitEnd;
 
@@ -198,7 +226,7 @@ namespace Chronoblade.CombatSystem
             if (attack != null && start < attack.hitEnd && end > attack.hitStart)
                 connected |= body.Sweep(State, attack);
 
-            age++;
+            actionTime = end;
             if (grounded && State == PlayerAction.Plunge)
                 Enter(PlayerAction.Impact);
             else if ((grounded && airStrike) || (attack != null && Elapsed >= attack.duration) ||

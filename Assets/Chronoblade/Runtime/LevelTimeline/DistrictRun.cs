@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Chronoblade.AbilitySystem;
 using Chronoblade.CombatSystem;
 using Chronoblade.Timing;
 using UnityEngine;
@@ -7,7 +8,8 @@ using UnityEngine.SceneManagement;
 
 namespace Chronoblade.LevelTimeline
 {
-    public sealed class DistrictRun : MonoBehaviour
+    [DefaultExecutionOrder(-40)]
+    public sealed class DistrictRun : MonoBehaviour, IStopBridge
     {
         [SerializeField] private PlayerController player;
         [SerializeField] private Encounter[] sites;
@@ -19,27 +21,63 @@ namespace Chronoblade.LevelTimeline
         private readonly List<StreetEnemy> squad = new List<StreetEnemy>();
         private readonly LocalTimeDomain enemyTime = new LocalTimeDomain();
         private StopClock stop;
+        private AbilityHost abilities;
+        private int encounterSerial;
+        private bool stopReleased;
         public PlayerController Player => player;
         public StreetRoute Route { get; private set; }
         public IReadOnlyList<StreetEnemy> Squad => squad;
         public int Alive { get; private set; }
         public int Kills { get; private set; }
         public bool Stopped => enemyTime.IsStopped;
+        public bool StopReady => stop != null && stop.Ready;
         public float StopRemaining => (float)enemyTime.StopRemaining;
         public float StopWait => stop == null ? 0 : stop.Wait;
+        public int EncounterId => encounterSerial;
+        public int TimelineId => 0;
+        public AbilityHost Abilities => abilities;
 
         private void Awake()
         {
             stop = new StopClock(stopSeconds, stopCooldown);
             Route = new StreetRoute(sites, exitZ);
             exitBeacon.position = Vector3.forward * exitZ;
+            abilities = player != null ? player.GetComponent<AbilityHost>() : null;
             LoadEncounter();
+        }
+
+        public bool TryBeginStop()
+        {
+            if (stop == null || enemyTime.IsStopped || !stop.Ready) return false;
+            return enemyTime.TryStop(stop.Duration);
+        }
+
+        public void ReleaseStop()
+        {
+            if (!enemyTime.IsStopped) return;
+            enemyTime.Resume();
+            stopReleased = true;
+        }
+
+        private void Update()
+        {
+            if (Route == null || Route.Finished) return;
+            abilities ??= player != null ? player.GetComponent<AbilityHost>() : null;
+            if (Keyboard.current?.qKey.wasPressedThisFrame == true ||
+                Gamepad.current?.leftShoulder.wasPressedThisFrame == true)
+            {
+                if (enemyTime.IsStopped) ReleaseStop();
+                else if (abilities != null) abilities.TryBeginStopFromBridge();
+                else TryBeginStop();
+            }
         }
 
         private void LoadEncounter()
         {
             foreach (StreetEnemy enemy in squad) Destroy(enemy.gameObject);
             squad.Clear();
+            encounterSerial++;
+            abilities?.ResetEncounter(encounterSerial, 0);
             var site = Route.Current;
             barrier.gameObject.SetActive(site != null);
             if (site == null) return;
@@ -67,10 +105,8 @@ namespace Chronoblade.LevelTimeline
             }
 
             float dt = Time.unscaledDeltaTime;
-            bool stoppedBefore = enemyTime.IsStopped;
-            if (Keyboard.current?.qKey.wasPressedThisFrame == true ||
-                Gamepad.current?.leftShoulder.wasPressedThisFrame == true)
-                stop.Toggle(enemyTime);
+            bool stoppedBefore = enemyTime.IsStopped || stopReleased;
+            stopReleased = false;
 
             bool engaged = Route.Phase == RoutePhase.Combat;
             foreach (StreetEnemy enemy in squad) enemy.Engaged = engaged;

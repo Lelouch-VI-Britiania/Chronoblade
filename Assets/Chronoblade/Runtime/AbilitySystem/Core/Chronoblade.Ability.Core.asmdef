@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Ability.Core",
+  "rootNamespace": "Chronoblade.AbilitySystem",
+  "noEngineReferences": true
+}
