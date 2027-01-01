@@ -12,7 +12,7 @@
 1. 在 Unity Hub 安装 Unity 6.3 LTS **6000.3.31f1**，选择 **Add project from disk**，指向包含 `Assets`、`Packages` 和 `ProjectSettings` 的根目录。
 2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
 3. 在 `Assets/Chronoblade/Scenes/` 打开目标场景。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
-4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时消耗时砂并冻住普通守卫，金色锚定守卫仍会行动。停时中命中冻结目标会叠时滞，解除时结算时爆。
+4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时、R 回溯、F 加速。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时消耗时砂并冻住普通守卫，金色锚定守卫仍会行动。停时中命中冻结目标会叠时滞，解除时结算时爆。回溯恢复主角约 2.5 秒前的站位与生命；加速提高攻速、移速并提前开放取消窗口，同时提高承伤。
 5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键或 J 轻击、右键或 K 挑空或下劈。Backspace 重置。
 6. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
 
@@ -62,11 +62,13 @@ out=$(mktemp -d)
 mcs -target:library -warnaserror -out:"$out/Core.dll" \
   Assets/Chronoblade/Runtime/Timing/*.cs Assets/Chronoblade/Runtime/CombatSystem/Core/*.cs \
   Assets/Chronoblade/Runtime/AbilitySystem/Core/*.cs \
+  Assets/Chronoblade/Runtime/RewindSystem/Core/*.cs \
   Assets/Chronoblade/Runtime/LevelTimeline/Core/*.cs
 mcs -target:library -warnaserror -out:"$out/Core.Tests.dll" -r:"$out/Core.dll" \
   -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll \
   Assets/Chronoblade/Tests/EditMode/*.cs Assets/Chronoblade/Tests/EditMode/Combat/*.cs \
   Assets/Chronoblade/Tests/EditMode/Ability/*.cs \
+  Assets/Chronoblade/Tests/EditMode/Rewind/*.cs \
   Assets/Chronoblade/Tests/EditMode/District/*.cs
 nunit-console -nologo -labels -xml="$out/results.xml" "$out/Core.Tests.dll"
 ```

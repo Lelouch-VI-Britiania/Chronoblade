@@ -8,7 +8,8 @@ using UnityEngine.SceneManagement;
 
 namespace Chronoblade.LevelTimeline
 {
-    public sealed class DistrictRun : MonoBehaviour
+    [DefaultExecutionOrder(-40)]
+    public sealed class DistrictRun : MonoBehaviour, IStopBridge
     {
         [SerializeField] private PlayerController player;
         [SerializeField] private Encounter[] sites;
@@ -27,15 +28,19 @@ namespace Chronoblade.LevelTimeline
         private AbilityLedger sand;
         private LagBoard lag;
         private AbilityTuning tuning;
+        private AbilityHost host;
         private int nextAnchorId = 1;
+        private int encounterSerial;
         private float refuseUntil;
         public PlayerController Player => player;
         public StreetRoute Route { get; private set; }
         public IReadOnlyList<StreetEnemy> Squad => squad;
         public StyleRank Rank { get; private set; }
+        public AbilityHost Abilities => host;
         public int Alive { get; private set; }
         public int Kills { get; private set; }
         public bool Stopped => enemyTime.IsStopped;
+        public bool StopReady => sand != null && sand.StopReady;
         public float StopRemaining => (float)enemyTime.StopRemaining;
         public float StopWait => sand == null ? 0 : sand.CooldownWait;
         public int Sand => sand == null ? 0 : sand.Sand;
@@ -47,6 +52,8 @@ namespace Chronoblade.LevelTimeline
         public float BurstFlashUntil { get; private set; }
         public string LastRankNote { get; private set; } = "";
         public float RankNoteUntil { get; private set; }
+        public int EncounterId => encounterSerial;
+        public int TimelineId => 0;
 
         private void Awake()
         {
@@ -64,6 +71,7 @@ namespace Chronoblade.LevelTimeline
             Rank.RankRaised += OnRankRaised;
             Route = new StreetRoute(sites, exitZ);
             exitBeacon.position = Vector3.forward * exitZ;
+            host = player != null ? player.GetComponent<AbilityHost>() : null;
             LoadEncounter();
         }
 
@@ -81,6 +89,35 @@ namespace Chronoblade.LevelTimeline
             player.Harmed -= OnHarmed;
         }
 
+        public bool TryBeginStop()
+        {
+            if (enemyTime.IsStopped || sand == null) return false;
+            if (!sand.TryBeginStop())
+            {
+                refuseUntil = Time.unscaledTime + 1.1f;
+                return false;
+            }
+
+            if (!enemyTime.TryStop(tuning.stopSeconds))
+            {
+                sand.RefundFailedStop();
+                return false;
+            }
+
+            lag.Begin();
+            Rank.NoteStopUsed();
+            Note("停时");
+            return true;
+        }
+
+        public void ReleaseStop()
+        {
+            if (!enemyTime.IsStopped) return;
+            Detonate();
+            enemyTime.Resume();
+            sand.NotifyStopEnded();
+        }
+
         private void LoadEncounter()
         {
             if (enemyTime.IsStopped) enemyTime.Resume();
@@ -91,6 +128,9 @@ namespace Chronoblade.LevelTimeline
             BurstFlashUntil = 0;
             LastRankNote = "";
             RankNoteUntil = 0;
+            encounterSerial++;
+            host ??= player != null ? player.GetComponent<AbilityHost>() : null;
+            host?.ResetEncounter(encounterSerial, 0);
 
             foreach (StreetEnemy enemy in squad)
             {
@@ -142,9 +182,14 @@ namespace Chronoblade.LevelTimeline
 
             float dt = Time.unscaledDeltaTime;
             bool stoppedBefore = enemyTime.IsStopped;
+            host ??= player != null ? player.GetComponent<AbilityHost>() : null;
             if (Keyboard.current?.qKey.wasPressedThisFrame == true ||
                 Gamepad.current?.leftShoulder.wasPressedThisFrame == true)
-                ToggleStop();
+            {
+                if (enemyTime.IsStopped) ReleaseStop();
+                else if (host != null) host.TryBeginStopFromBridge();
+                else TryBeginStop();
+            }
 
             player.OutgoingScale = sand.OutgoingDamageScale;
             sand.Advance(dt);
@@ -182,33 +227,6 @@ namespace Chronoblade.LevelTimeline
 
         public int LagOn(StreetEnemy enemy) =>
             enemy == null ? 0 : lag.StacksOn(enemy.GetInstanceID());
-
-        private void ToggleStop()
-        {
-            if (enemyTime.IsStopped)
-            {
-                Detonate();
-                enemyTime.Resume();
-                sand.NotifyStopEnded();
-                return;
-            }
-
-            if (!sand.TryBeginStop())
-            {
-                refuseUntil = Time.unscaledTime + 1.1f;
-                return;
-            }
-
-            if (!enemyTime.TryStop(tuning.stopSeconds))
-            {
-                sand.RefundFailedStop();
-                return;
-            }
-
-            lag.Begin();
-            Rank.NoteStopUsed();
-            Note("停时");
-        }
 
         private void Detonate()
         {
@@ -283,7 +301,17 @@ namespace Chronoblade.LevelTimeline
                 anchorSand = source.anchorSand,
                 maxLagStacks = source.maxLagStacks,
                 burstPerStack = source.burstPerStack,
-                anchorHealth = source.anchorHealth
+                anchorHealth = source.anchorHealth,
+                hasteSeconds = source.hasteSeconds,
+                hasteCooldown = source.hasteCooldown,
+                hasteActionScale = source.hasteActionScale,
+                hasteMoveScale = source.hasteMoveScale,
+                hasteDamageTaken = source.hasteDamageTaken,
+                rewindCooldown = source.rewindCooldown,
+                rewindLookback = source.rewindLookback,
+                rewindMinLookback = source.rewindMinLookback,
+                rewindSandCost = source.rewindSandCost,
+                hasteSandCost = source.hasteSandCost
             };
         }
 

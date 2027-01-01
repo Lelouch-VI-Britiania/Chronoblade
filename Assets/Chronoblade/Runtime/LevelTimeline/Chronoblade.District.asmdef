@@ -8,6 +8,8 @@
     "Chronoblade.Combat",
     "Chronoblade.Ability.Core",
     "Chronoblade.Ability",
+    "Chronoblade.Rewind.Core",
+    "Chronoblade.Rewind",
     "Unity.InputSystem"
   ]
 }

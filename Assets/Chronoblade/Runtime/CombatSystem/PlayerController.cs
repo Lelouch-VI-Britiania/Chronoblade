@@ -36,6 +36,7 @@ namespace Chronoblade.CombatSystem
         public float OutgoingScale { get; set; } = 1f;
         public Hurtbox Hurtbox => hurtbox;
         public bool AbsorbedByDodge { get; private set; }
+        public Vector3 LastPlanarVelocity { get; private set; }
         public event System.Action<Vector3, PlayerAction> HitConfirmed;
         public event System.Action<Vector3, IHitTarget, PlayerAction, int, int> HitLanded;
         public event System.Action<int> Harmed;
@@ -74,7 +75,24 @@ namespace Chronoblade.CombatSystem
         private void Update()
         {
             direction = input.Direction(view);
+            Vector3 before = transform.position;
             Machine.AdvanceTo(InputState.currentTime);
+            Vector3 delta = transform.position - before;
+            delta.y = 0;
+            LastPlanarVelocity = delta / Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+        }
+
+        public void SetTempo(float actionScale, float moveScale, float incomingScale) =>
+            Machine?.SetTempo(actionScale, moveScale, incomingScale);
+
+        public bool RestorePose(Vector3 position, float yaw, int health, float verticalSpeed, bool grounded)
+        {
+            if (Machine == null || motor == null) return false;
+            motor.enabled = false;
+            transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            motor.enabled = true;
+            LastPlanarVelocity = Vector3.zero;
+            return Machine.TryRestore(health, verticalSpeed, grounded);
         }
 
         private void CommitDirection(PlayerAction action)

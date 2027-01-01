@@ -1,5 +1,12 @@
 {
   "name": "Chronoblade.Ability",
   "rootNamespace": "Chronoblade.AbilitySystem",
-  "references": ["Chronoblade.Ability.Core"]
+  "references": [
+    "Chronoblade.Ability.Core",
+    "Chronoblade.Rewind.Core",
+    "Chronoblade.Rewind",
+    "Chronoblade.Combat.Core",
+    "Chronoblade.Combat",
+    "Unity.InputSystem"
+  ]
 }

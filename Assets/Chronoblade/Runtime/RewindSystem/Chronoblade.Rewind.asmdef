@@ -1,0 +1,9 @@
+{
+  "name": "Chronoblade.Rewind",
+  "rootNamespace": "Chronoblade.RewindSystem",
+  "references": [
+    "Chronoblade.Rewind.Core",
+    "Chronoblade.Combat.Core",
+    "Chronoblade.Combat"
+  ]
+}

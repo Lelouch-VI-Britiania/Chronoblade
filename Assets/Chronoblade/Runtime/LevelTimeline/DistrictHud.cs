@@ -1,3 +1,4 @@
+using Chronoblade.AbilitySystem;
 using Chronoblade.CombatSystem;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -64,6 +65,18 @@ namespace Chronoblade.LevelTimeline
             Box(168, 148, 112f * run.Sand / run.SandCap, 6, run.SandShort ? Danger : Turquoise);
             DrawRank(32, 184);
 
+            AbilityHost abilities = run.Abilities;
+            string hasteLine = abilities == null ? "F / RB   加速" :
+                abilities.HasteActive ? $"加速中   {abilities.HasteRemaining:0.0}" :
+                abilities.HasteWait > 0 ? $"加速冷却   {abilities.HasteWait:0.0}" : "F / RB   加速";
+            string rewindLine = abilities == null ? "R / LT   回溯" :
+                abilities.RewindWait > 0 ? $"回溯冷却   {abilities.RewindWait:0.0}" : "R / LT   回溯";
+            Box(32, 300, 268, 74, Ink);
+            Text(48, 305, 16, hasteLine, abilities != null && abilities.HasteActive ? Turquoise : Gold);
+            Text(48, 328, 16, rewindLine, Gold);
+            if (abilities != null && abilities.Notice.Length > 0)
+                Text(48, 350, 14, abilities.Notice, Paper);
+
             Box(width - 321, 28, 289, 88, Ink);
             Box(width - 321, 28, 3, 88, combat ? Danger : Gold);
             Text(width - 301, 39, 19, $"{route.Current?.district ?? "天穹出口"}    {route.Cleared} / {route.Count}", Gold);
@@ -83,14 +96,16 @@ namespace Chronoblade.LevelTimeline
             }
 
             string hint = controller
-                ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   LB 停时   右摇杆 环视"
-                : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   Q 停时   C 回正";
+                ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   LB 停时   LT 回溯   RB 加速   右摇杆 环视"
+                : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   Q 停时   R 回溯   F 加速   C 回正";
             if (run.Stopped)
                 hint = "普通守卫已停     /     金色锚定守卫仍可行动     /     命中叠时滞     /     再按 Q 或 LB 解除";
             else if (Time.unscaledTime < run.BurstFlashUntil)
                 hint = $"时爆    /    {run.LastBurstTargets} 个目标";
             else if (run.StopRefused && run.SandShort)
                 hint = $"时砂不足    /    停时需要 {run.StopCost}";
+            else if (run.Abilities != null && run.Abilities.HasteActive)
+                hint = "加速中     /     攻速与移速提高，取消窗口提前开放，承伤提高     /     再按 F 或 RB 解除";
             else if (combat && route.Cleared > 0)
                 hint = "红圈出现时闪避或跳出范围      /      金色守卫无法挑空，出招时不会被轻击打断";
             if (route.Phase == RoutePhase.Exit) hint = "封锁已解除    /    前往路尽头的光环，离开暮桥区";
