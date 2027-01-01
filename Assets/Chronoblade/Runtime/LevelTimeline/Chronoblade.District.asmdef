@@ -1,0 +1,11 @@
+{
+  "name": "Chronoblade.District",
+  "rootNamespace": "Chronoblade.LevelTimeline",
+  "references": [
+    "Chronoblade.Route",
+    "Chronoblade.Timing",
+    "Chronoblade.Combat.Core",
+    "Chronoblade.Combat",
+    "Unity.InputSystem"
+  ]
+}

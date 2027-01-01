@@ -5,6 +5,8 @@
     "Chronoblade.Combat.Core",
     "Chronoblade.Combat",
     "Chronoblade.Lab",
+    "Chronoblade.Route",
+    "Chronoblade.District",
     "Unity.InputSystem"
   ],
   "optionalUnityReferences": ["TestAssemblies"]

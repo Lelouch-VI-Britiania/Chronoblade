@@ -115,6 +115,14 @@
         },
         {
           "name": "",
+          "id": "3c8e1a70b6d24f91a4c2e8d17b9056aa",
+          "path": "<Keyboard>/j",
+          "action": "LightAttack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
           "id": "1ed5a68b-c9ae-46f3-aca1-3ed40659d7a1",
           "path": "<Mouse>/rightButton",
           "action": "VerticalAttack",
@@ -125,6 +133,14 @@
           "name": "",
           "id": "25450e3c-4a21-4015-8164-ba7d179def27",
           "path": "<Gamepad>/buttonNorth",
+          "action": "VerticalAttack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "7a1d4c90e2b84f6d9c3a5e18b0472d61",
+          "path": "<Keyboard>/k",
           "action": "VerticalAttack",
           "isComposite": false,
           "isPartOfComposite": false

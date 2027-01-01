@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 14300000}
   - component: {fileID: 11400000}
   - component: {fileID: 11400001}
+  - component: {fileID: 11400002}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -89,3 +90,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b69f6a97b124e19bfae1eca3d7931ec, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+--- !u!114 &11400002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5d35238d23945f29b6dcdeb849a945f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  material: {fileID: 2100000, guid: 1a0800d816c8424d94be62654a901968, type: 2}
+  slash: {fileID: 8300000, guid: f28c9e33a16d4a0d8c6cf7611667b281, type: 3}
+  hit: {fileID: 8300000, guid: 5de054cea6f54d4daf11c08de448cfc3, type: 3}
+  rush: {fileID: 8300000, guid: 731da25901b544ae989d38693b1bbfeb, type: 3}
+  impact: {fileID: 8300000, guid: d044a701a5b94203bdd03c702e14f6e0, type: 3}

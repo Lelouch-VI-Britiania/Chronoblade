@@ -1,8 +1,9 @@
 # 时痕 / Chronoblade
 
-原创高速近战垂直切片。目标与边界见 [T0 项目规范](Docs/T0/README.md)。当前有两个独立练习场，按键不同：
+原创高速近战垂直切片。目标与边界见 [T0 项目规范](Docs/T0/README.md)。默认入口是可走完的暮桥区街道，另外保留两个练习场：
 
-- **T2 主角控制器**（默认构建入口）：`ControllerLab.unity`，用训练靶测试移动、连招和无敌帧。[按键、Prefab、参数与验收步骤](Docs/T2/README.md)
+- **暮桥区**（默认构建入口）：`DuskStreet.unity`，沿废墟主路推进三处封锁并抵达终点。[路线、角色替换与验收边界](Docs/Rebuild/README.md)
+- **T2 主角控制器**：`ControllerLab.unity`，用训练靶测试移动、连招和无敌帧。[按键、Prefab、参数与验收步骤](Docs/T2/README.md)
 - **局部时间域验证场**：`TimeDomainLab.unity`，用巡逻体和弹道单独验证局部停时。此场景没有攻击判定，空格是停时验证开关。
 
 ## 在 Unity 中运行
@@ -10,8 +11,9 @@
 1. 在 Unity Hub 安装 Unity 6.3 LTS **6000.3.31f1**，选择 **Add project from disk**，指向包含 `Assets`、`Packages` 和 `ProjectSettings` 的根目录。
 2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
 3. 在 `Assets/Chronoblade/Scenes/` 打开目标场景。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
-4. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键轻击、右键挑空或下劈。Backspace 重置。
-5. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
+4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时冻住普通守卫，金色锚定守卫仍会行动。
+5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键轻击、右键挑空或下劈。Backspace 重置。
+6. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
 
 ## 局部时间域验证场 · 手动验收
 
@@ -38,9 +40,10 @@
 
 打开 **Window → General → Test Runner**，分别执行：
 
-- **EditMode** → `Chronoblade.Timing.Tests`：7 个用例。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
+- **EditMode** → `Chronoblade.Timing.Tests`：时间域 7 项，加上停时冷却 2 项。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
 - **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试。
-- **PlayMode** → `Chronoblade.Lab.Tests`：1 项时间域、2 项 T2 场景集成测试。运行时请勿操作键鼠或手柄。此测试不验证最终画面。
+- **EditMode** → `Chronoblade.Route.Tests`：暮桥区三处封锁不能跳过，清场后才能走向终点。
+- **PlayMode** → `Chronoblade.Lab.Tests`：时间域、T2 场景，以及 DuskStreet 按住前进后仍贴地。运行时请勿操作键鼠或手柄。此测试不验证最终画面。
 
 也可在项目根目录用 Unity 批处理运行，`UNITY` 指向编辑器可执行文件，先关闭此项目的交互式编辑器：
 
@@ -54,10 +57,12 @@
 ```sh
 out=$(mktemp -d)
 mcs -target:library -warnaserror -out:"$out/Core.dll" \
-  Assets/Chronoblade/Runtime/Timing/*.cs Assets/Chronoblade/Runtime/CombatSystem/Core/*.cs
+  Assets/Chronoblade/Runtime/Timing/*.cs Assets/Chronoblade/Runtime/CombatSystem/Core/*.cs \
+  Assets/Chronoblade/Runtime/LevelTimeline/Core/*.cs
 mcs -target:library -warnaserror -out:"$out/Core.Tests.dll" -r:"$out/Core.dll" \
   -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll \
-  Assets/Chronoblade/Tests/EditMode/*.cs Assets/Chronoblade/Tests/EditMode/Combat/*.cs
+  Assets/Chronoblade/Tests/EditMode/*.cs Assets/Chronoblade/Tests/EditMode/Combat/*.cs \
+  Assets/Chronoblade/Tests/EditMode/District/*.cs
 nunit-console -nologo -labels -xml="$out/results.xml" "$out/Core.Tests.dll"
 ```
 
@@ -65,4 +70,4 @@ nunit-console -nologo -labels -xml="$out/results.xml" "$out/Core.Tests.dll"
 
 ## 来源
 
-Unity 配置基于 `com.unity.template.urp-blank` 17.1.0，材质基于 URP Lit，见 [Unity 许可声明](Notices/Unity-URP-Template.md)。`LabSC.ttf` 是 Noto Sans SC 的静态字重子集，仅覆盖当前 HUD 与基础 ASCII；增加文案时需扩充字形。见 [字体许可](Notices/NotoSansSC-OFL.txt)。
+Unity 配置基于 `com.unity.template.urp-blank` 17.1.0，材质基于 URP Lit，见 [Unity 许可声明](Notices/Unity-URP-Template.md)。`LabSC.ttf` 是 Noto Sans SC 的静态字重子集，覆盖当前 HUD、暮桥区文案与基础 ASCII；增加文案时需扩充字形。见 [字体许可](Notices/NotoSansSC-OFL.txt)。

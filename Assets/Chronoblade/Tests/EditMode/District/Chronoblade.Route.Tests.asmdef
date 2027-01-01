@@ -1,0 +1,6 @@
+{
+  "name": "Chronoblade.Route.Tests",
+  "references": ["Chronoblade.Route"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

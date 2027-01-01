@@ -236,7 +236,7 @@ PlayerSettings:
   shaderPrecisionModel: 0
   clonedFromGUID: 00000000000000000000000000000000
   templatePackageId:
-  templateDefaultScene: Assets/Chronoblade/Scenes/ControllerLab.unity
+  templateDefaultScene: Assets/Chronoblade/Scenes/DuskStreet.unity
   useCustomMainManifest: 0
   useCustomLauncherManifest: 0
   useCustomMainGradleTemplate: 0

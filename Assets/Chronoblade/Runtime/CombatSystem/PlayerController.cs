@@ -103,7 +103,9 @@ namespace Chronoblade.CombatSystem
             {
                 IHitTarget target = overlaps[i].GetComponentInParent<IHitTarget>();
                 if (target == null || ReferenceEquals(target, this) || !struck.Add(target)) continue;
-                Vector3 contact = overlaps[i].ClosestPoint(center);
+                Vector3 contact = overlaps[i].isTrigger
+                    ? overlaps[i].bounds.center
+                    : overlaps[i].ClosestPoint(center);
                 if (!target.TryHit(action, attack.damage)) continue;
                 connected = true;
                 HitConfirmed?.Invoke(contact, action);

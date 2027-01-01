@@ -21,6 +21,8 @@ namespace Chronoblade.Controls
             move = map.FindAction("Move");
             Bind("LightAttack", PlayerCommand.Light, "<Mouse>/leftButton", "<Gamepad>/buttonWest");
             Bind("VerticalAttack", PlayerCommand.Vertical, "<Mouse>/rightButton", "<Gamepad>/buttonNorth");
+            AddKey("LightAttack", "<Keyboard>/j");
+            AddKey("VerticalAttack", "<Keyboard>/k");
             Bind("Jump", PlayerCommand.Jump, "<Keyboard>/space", "<Gamepad>/buttonSouth");
             Bind("Dodge", PlayerCommand.Dodge, "<Keyboard>/leftShift", "<Gamepad>/buttonEast");
             Bind("Dash", PlayerCommand.Dash, "<Keyboard>/leftCtrl", "<Gamepad>/leftStickPress");
@@ -37,6 +39,15 @@ namespace Chronoblade.Controls
             }
             // Preserve all press edges, including multiple presses between two renders.
             action.performed += context => submit(command, context.time);
+        }
+
+        private void AddKey(string name, string key)
+        {
+            var action = map.FindAction(name);
+            if (action == null) return;
+            foreach (var binding in action.bindings)
+                if (binding.path == key) return;
+            action.AddBinding(key);
         }
 
         public Vector3 Direction(Transform camera)
