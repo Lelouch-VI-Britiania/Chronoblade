@@ -12,7 +12,7 @@
 2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
 3. 在 `Assets/Chronoblade/Scenes/` 打开目标场景。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
 4. **DuskStreet**：WASD 移动、左键或 J 连击、右键或 K 挑空或下劈、空格追跳、Shift 闪避、Ctrl 冲刺、Q 停时。中键拖动环视，C 回正。清完当前守卫后封锁才会打开。停时冻住普通守卫，金色锚定守卫仍会行动。
-5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键轻击、右键挑空或下劈。Backspace 重置。
+5. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键或 J 轻击、右键或 K 挑空或下劈。Backspace 重置。
 6. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
 
 ## 局部时间域验证场 · 手动验收

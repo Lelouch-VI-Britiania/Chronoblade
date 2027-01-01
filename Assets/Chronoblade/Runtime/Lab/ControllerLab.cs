@@ -90,7 +90,7 @@ namespace Chronoblade.Lab
                 Bar(x + unit * m.Elapsed, y - 5, 3, 15, Color.white);
             }
             Label(38, h - 59, 16, "WASD  移动      空格  跳跃      Ctrl  冲刺      Shift  闪避", Color.white);
-            Label(w - 571, h - 59, 16, "左键  轻击      右键  挑空 / 下劈      H  测试受击      Backspace  重置", Ice);
+            Label(w - 640, h - 59, 16, "左键 / J  轻击      右键 / K  挑空 / 下劈      H  受击      Backspace  重置", Ice);
             GUI.matrix = original;
         }
 
