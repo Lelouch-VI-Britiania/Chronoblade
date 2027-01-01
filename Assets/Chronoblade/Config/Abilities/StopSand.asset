@@ -15,10 +15,11 @@ MonoBehaviour:
   tuning:
     sandCap: 100
     sandStart: 60
-    stopCost: 40
+    stopCost: 15
+    stopDrainPerSecond: 20
     stopSeconds: 2.4
     stopCooldown: 5.5
-    stopDamageScale: 0.65
+    stopDamageScale: 0.6
     hitSand: 3
     hitSandPerAttack: 6
     perfectDodgeSand: 12
@@ -27,3 +28,16 @@ MonoBehaviour:
     maxLagStacks: 5
     burstPerStack: 7
     anchorHealth: 28
+    hasteSeconds: 4
+    hasteCooldown: 7
+    hasteActionScale: 1.35
+    hasteMoveScale: 1.35
+    hasteDamageTaken: 1.25
+    hasteDrainPerSecond: 10
+    rewindCooldown: 6
+    rewindLookback: 2.5
+    rewindMinLookback: 2
+    rewindHurtSeconds: 1
+    rewindHurtScale: 1.3
+    rewindSandCost: 30
+    hasteSandCost: 10

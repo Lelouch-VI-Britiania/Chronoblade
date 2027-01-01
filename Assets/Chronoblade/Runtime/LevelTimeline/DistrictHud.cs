@@ -84,7 +84,7 @@ namespace Chronoblade.LevelTimeline
 
             foreach (var enemy in run.Squad)
             {
-                if (enemy.Remaining <= 0) continue;
+                if (enemy == null || enemy.Remaining <= 0) continue;
                 Vector3 screen = view.WorldToViewportPoint(enemy.transform.position + Vector3.up * (enemy.IsStopImmune ? 2.8f : 2.15f));
                 if (screen.z <= 0 || screen.z > 26) continue;
                 float x = screen.x * width - 40, y = (1 - screen.y) * height;
@@ -108,7 +108,8 @@ namespace Chronoblade.LevelTimeline
                 hint = "加速中     /     攻速与移速提高，取消窗口提前开放，承伤提高     /     再按 F 或 RB 解除";
             else if (combat && route.Cleared > 0)
                 hint = "红圈出现时闪避或跳出范围      /      金色守卫无法挑空，出招时不会被轻击打断";
-            if (route.Phase == RoutePhase.Exit) hint = "封锁已解除    /    前往路尽头的光环，离开暮桥区";
+            if (route.Phase == RoutePhase.Exit && run.SliceHint.Length > 0) hint = run.SliceHint;
+            else if (route.Phase == RoutePhase.Exit) hint = "封锁已解除    /    前往路尽头的光环，离开暮桥区";
             if (player.HasPullNotice)
             {
                 string notice = player.LastPull == PullRefusal.None ? "已拉近" :

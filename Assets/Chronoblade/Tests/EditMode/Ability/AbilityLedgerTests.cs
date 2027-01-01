@@ -15,25 +15,28 @@ namespace Chronoblade.Tests
         }
 
         [Test]
-        public void EncounterStartsAtSixtyAndStopsSpendForty()
+        public void EncounterStartsAtSixtyAndStopsSpendFifteen()
         {
             Assert.That(sand.Sand, Is.EqualTo(60));
             Assert.That(sand.TryBeginStop(), Is.True);
-            Assert.That(sand.Sand, Is.EqualTo(20));
+            Assert.That(sand.Sand, Is.EqualTo(45));
             Assert.That(sand.StopActive, Is.True);
-            Assert.That(sand.OutgoingDamageScale, Is.EqualTo(0.65f));
+            Assert.That(sand.OutgoingDamageScale, Is.EqualTo(0.60f));
+            Assert.That(sand.Drain(20f, 1f), Is.True);
+            Assert.That(sand.Sand, Is.EqualTo(25));
         }
 
         [Test]
         public void FailedStopKeepsSandAndDoesNotStartCooldown()
         {
             Assert.That(sand.TryBeginStop(), Is.True);
+            sand.Drain(20f, 2f);
             sand.NotifyStopEnded();
             sand.Advance(5.5f);
-            Assert.That(sand.Sand, Is.EqualTo(20));
+            Assert.That(sand.Sand, Is.EqualTo(5));
             Assert.That(sand.TryBeginStop(), Is.False);
             Assert.That(sand.LastReject, Is.EqualTo(AbilityReject.InsufficientSand));
-            Assert.That(sand.Sand, Is.EqualTo(20));
+            Assert.That(sand.Sand, Is.EqualTo(5));
             Assert.That(sand.CooldownWait, Is.EqualTo(0f));
             Assert.That(sand.StopActive, Is.False);
         }
@@ -43,7 +46,7 @@ namespace Chronoblade.Tests
         {
             Assert.That(sand.TryBeginStop(), Is.True);
             sand.NotifyStopEnded();
-            Assert.That(sand.Sand, Is.EqualTo(20));
+            Assert.That(sand.Sand, Is.EqualTo(45));
             Assert.That(sand.CooldownWait, Is.EqualTo(5.5f));
             Assert.That(sand.TryBeginStop(), Is.False);
             Assert.That(sand.LastReject, Is.EqualTo(AbilityReject.CoolingDown));

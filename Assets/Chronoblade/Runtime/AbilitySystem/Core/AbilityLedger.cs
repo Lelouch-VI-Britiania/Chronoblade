@@ -20,6 +20,7 @@ namespace Chronoblade.AbilitySystem
         private readonly HashSet<int> dodgeThreats = new HashSet<int>();
         private readonly HashSet<int> raisedRanks = new HashSet<int>();
         private readonly HashSet<int> brokenAnchors = new HashSet<int>();
+        private float drainCarry;
 
         public AbilityTuning Tuning { get; }
         public int Sand { get; private set; }
@@ -50,6 +51,7 @@ namespace Chronoblade.AbilitySystem
             dodgeThreats.Clear();
             raisedRanks.Clear();
             brokenAnchors.Clear();
+            drainCarry = 0f;
             SandChanged?.Invoke();
         }
 
@@ -93,6 +95,42 @@ namespace Chronoblade.AbilitySystem
             if (!StopActive) return;
             StopActive = false;
             CooldownWait = Tuning.stopCooldown;
+        }
+
+        public bool TrySpend(int cost)
+        {
+            if (cost < 0) throw new ArgumentOutOfRangeException(nameof(cost));
+            if (Sand < cost)
+            {
+                LastReject = AbilityReject.InsufficientSand;
+                return false;
+            }
+
+            if (cost == 0) return true;
+            Sand -= cost;
+            LastReject = AbilityReject.None;
+            SandChanged?.Invoke();
+            return true;
+        }
+
+        public bool Drain(float perSecond, float realDelta)
+        {
+            if (perSecond < 0f || realDelta < 0f || float.IsNaN(realDelta) || float.IsInfinity(realDelta))
+                throw new ArgumentOutOfRangeException(nameof(realDelta));
+            drainCarry += perSecond * realDelta;
+            int spend = (int)drainCarry;
+            if (spend <= 0) return Sand > 0 || perSecond <= 0f;
+            drainCarry -= spend;
+            if (Sand < spend)
+            {
+                Sand = 0;
+                SandChanged?.Invoke();
+                return false;
+            }
+
+            Sand -= spend;
+            SandChanged?.Invoke();
+            return Sand > 0;
         }
 
         public void Advance(float realDelta)

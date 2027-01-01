@@ -20,6 +20,7 @@ namespace Chronoblade.AbilitySystem
         private AbilityTuning tuning;
         private IStopBridge stop;
         private bool rewindHeld;
+        private float rewindHurtUntil;
         private string notice = "";
         private float noticeUntil;
 
@@ -31,6 +32,8 @@ namespace Chronoblade.AbilitySystem
         public string Notice => Time.unscaledTime < noticeUntil ? notice : "";
         public RewindBoard Board => board;
         public AbilityTuning Tuning => tuning;
+        public System.Func<int, bool> SpendSand;
+        public System.Action Rewound;
 
         private void OnEnable()
         {
@@ -66,6 +69,12 @@ namespace Chronoblade.AbilitySystem
         public bool ToggleHaste()
         {
             if (gate == null) return false;
+            if (!gate.Haste.Active && SpendSand != null && !SpendSand(tuning.hasteSandCost))
+            {
+                Flash("时砂不足");
+                return false;
+            }
+
             bool changed = gate.TryToggleHaste(() => stop?.ReleaseStop());
             if (!changed)
             {
@@ -96,6 +105,12 @@ namespace Chronoblade.AbilitySystem
                 return false;
             }
 
+            if (SpendSand != null && !SpendSand(tuning.rewindSandCost))
+            {
+                Flash("时砂不足");
+                return false;
+            }
+
             if (!board.CommitPlayerRestore(plan))
             {
                 Flash("回溯拒绝");
@@ -103,7 +118,9 @@ namespace Chronoblade.AbilitySystem
             }
 
             gate.Rewind.CommitSuccess();
+            rewindHurtUntil = Time.unscaledTime + tuning.rewindHurtSeconds;
             Flash("回溯");
+            Rewound?.Invoke();
             return true;
         }
 
@@ -154,10 +171,12 @@ namespace Chronoblade.AbilitySystem
         private void ApplyTempo()
         {
             if (player == null) return;
+            float incoming = gate.Haste.Active ? tuning.hasteDamageTaken : 1f;
+            if (Time.unscaledTime < rewindHurtUntil) incoming *= tuning.rewindHurtScale;
             if (gate.Haste.Active)
-                player.SetTempo(tuning.hasteActionScale, tuning.hasteMoveScale, tuning.hasteDamageTaken);
+                player.SetTempo(tuning.hasteActionScale, tuning.hasteMoveScale, incoming);
             else
-                player.SetTempo(1f, 1f, 1f);
+                player.SetTempo(1f, 1f, incoming);
         }
 
         private bool ReadRewindPress()

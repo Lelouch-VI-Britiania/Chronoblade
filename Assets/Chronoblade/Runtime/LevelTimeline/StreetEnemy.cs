@@ -111,6 +111,11 @@ namespace Chronoblade.LevelTimeline
             }
 
             recoil = .12f;
+            if (!anchored)
+            {
+                airborne = true;
+                climb = Mathf.Max(climb, 6.2f);
+            }
             return true;
         }
 

@@ -32,6 +32,10 @@ namespace Chronoblade.LevelTimeline
         private int nextAnchorId = 1;
         private int encounterSerial;
         private float refuseUntil;
+        private readonly List<RewindHunter> hunters = new List<RewindHunter>();
+        private DualLineEncounter dual;
+        private AnchorWarden boss;
+        private bool sliceOpen;
         public PlayerController Player => player;
         public StreetRoute Route { get; private set; }
         public IReadOnlyList<StreetEnemy> Squad => squad;
@@ -45,7 +49,7 @@ namespace Chronoblade.LevelTimeline
         public float StopWait => sand == null ? 0 : sand.CooldownWait;
         public int Sand => sand == null ? 0 : sand.Sand;
         public int SandCap => tuning == null ? 100 : tuning.sandCap;
-        public int StopCost => tuning == null ? 40 : tuning.stopCost;
+        public int StopCost => tuning == null ? 15 : tuning.stopCost;
         public bool SandShort => sand != null && !sand.StopActive && sand.Sand < sand.Tuning.stopCost;
         public bool StopRefused => Time.unscaledTime < refuseUntil;
         public int LastBurstTargets { get; private set; }
@@ -72,6 +76,11 @@ namespace Chronoblade.LevelTimeline
             Route = new StreetRoute(sites, exitZ);
             exitBeacon.position = Vector3.forward * exitZ;
             host = player != null ? player.GetComponent<AbilityHost>() : null;
+            if (host != null)
+            {
+                host.SpendSand = cost => sand.TrySpend(cost);
+                host.Rewound += OnRewound;
+            }
             LoadEncounter();
         }
 
@@ -87,6 +96,7 @@ namespace Chronoblade.LevelTimeline
             if (player == null) return;
             player.HitLanded -= OnHitLanded;
             player.Harmed -= OnHarmed;
+            if (host != null) host.Rewound -= OnRewound;
         }
 
         public bool TryBeginStop()
@@ -134,9 +144,13 @@ namespace Chronoblade.LevelTimeline
 
             foreach (StreetEnemy enemy in squad)
             {
+                if (enemy == null) continue;
                 enemy.PerfectDodge -= OnPerfectDodge;
                 Destroy(enemy.gameObject);
             }
+            foreach (RewindHunter hunter in hunters)
+                if (hunter != null) Destroy(hunter.gameObject);
+            hunters.Clear();
             squad.Clear();
             bodies.Clear();
             foreach (StreetAnchor seal in seals)
@@ -158,6 +172,20 @@ namespace Chronoblade.LevelTimeline
                 enemy.PerfectDodge += OnPerfectDodge;
                 squad.Add(enemy);
                 bodies[enemy.GetInstanceID()] = enemy;
+                if (i < site.scouts)
+                {
+                    var mark = enemy.gameObject.AddComponent<Chronoblade.RewindSystem.MarkedRewindActor>();
+                    mark.Configure(true, true, enemy.GetInstanceID());
+                }
+            }
+
+            if (Route.Cleared >= 1 && scout != null)
+            {
+                var hunter = new GameObject("Rewind hunter").AddComponent<RewindHunter>();
+                hunter.transform.position = new Vector3(0f, 0f, site.position + 3.2f);
+                hunter.Spawn(player, anchorMaterial);
+                hunters.Add(hunter);
+                squad.Add(null);
             }
 
             if (anchorMaterial != null)
@@ -193,15 +221,29 @@ namespace Chronoblade.LevelTimeline
 
             player.OutgoingScale = sand.OutgoingDamageScale;
             sand.Advance(dt);
+            if (enemyTime.IsStopped && !sand.Drain(tuning.stopDrainPerSecond, dt))
+                ReleaseStop();
+            if (host != null && host.HasteActive && !sand.Drain(tuning.hasteDrainPerSecond, dt))
+                host.ToggleHaste();
             Rank.Advance(dt);
 
             bool engaged = Route.Phase == RoutePhase.Combat;
-            foreach (StreetEnemy enemy in squad) enemy.Engaged = engaged;
+            foreach (StreetEnemy enemy in squad) if (enemy != null) enemy.Engaged = engaged;
+            foreach (RewindHunter hunter in hunters) if (hunter != null) hunter.Engaged = engaged;
 
             bool expiring = enemyTime.IsStopped && enemyTime.StopRemaining <= dt;
             if (expiring) Detonate();
 
-            if (squad.Count > 0) enemyTime.Advance(dt, squad);
+            var ticking = new List<ITimeAffected>();
+            foreach (StreetEnemy enemy in squad) if (enemy != null) ticking.Add(enemy);
+            foreach (RewindHunter hunter in hunters) if (hunter != null) ticking.Add(hunter);
+            if (ticking.Count > 0) enemyTime.Advance(dt, ticking);
+            if (dual != null) dual.Tick(dt);
+            if (boss != null)
+            {
+                boss.StopHeld = enemyTime.IsStopped;
+                boss.Tick(enemyTime.IsStopped && boss.IsStopImmune ? 0f : dt);
+            }
             if (stoppedBefore && !enemyTime.IsStopped) sand.NotifyStopEnded();
 
             int living = 0;
@@ -209,20 +251,74 @@ namespace Chronoblade.LevelTimeline
             player.NearbyTarget = null;
             foreach (var enemy in squad)
             {
-                if (enemy.Remaining <= 0) continue;
+                if (enemy == null || enemy.Remaining <= 0) continue;
                 living++;
                 float distance = (enemy.transform.position - player.transform.position).sqrMagnitude;
                 if (distance >= nearest) continue;
                 nearest = distance;
                 player.NearbyTarget = enemy.transform;
             }
+            foreach (RewindHunter hunter in hunters)
+            {
+                if (hunter == null || hunter.Remaining <= 0) continue;
+                living++;
+                float hunterDistance = (hunter.transform.position - player.transform.position).sqrMagnitude;
+                if (hunterDistance >= nearest) continue;
+                nearest = hunterDistance;
+                player.NearbyTarget = hunter.transform;
+            }
 
             Kills += Alive - living;
             Alive = living;
             int before = Route.Cleared;
-            Route.Advance(player.transform.position.z, player.Machine.Health, Alive);
+            bool holdExit = Route.Cleared == Route.Count && !sliceOpen;
+            if (!holdExit || Route.Phase != RoutePhase.Exit)
+                Route.Advance(player.transform.position.z, player.Machine.Health, Alive);
+            else if (player.Machine.Health <= 0)
+                Route.Advance(player.transform.position.z, player.Machine.Health, Alive);
             if (before != Route.Cleared) LoadEncounter();
+            if (Route.Cleared == Route.Count) AdvanceSlice();
             if (Route.Finished) player.enabled = false;
+        }
+
+        public string SliceHint =>
+            dual != null && !dual.Cleared ? dual.Hint :
+            boss != null && boss.Alive ? $"时锚守卫  阶段 {boss.Phase}" :
+            sliceOpen ? "封锁已解除    /    前往路尽头的光环，离开暮桥区" : "";
+
+        private void AdvanceSlice()
+        {
+            if (dual == null)
+            {
+                dual = new GameObject("Dual line").AddComponent<DualLineEncounter>();
+                dual.Begin(player, anchorMaterial, guard != null ? guard : scout);
+                barrier.gameObject.SetActive(true);
+                barrier.position = Vector3.forward * 116f;
+                return;
+            }
+
+            if (!dual.Cleared) return;
+            if (boss == null)
+            {
+                boss = new GameObject("Anchor warden").AddComponent<AnchorWarden>();
+                boss.transform.position = new Vector3(0f, 0f, 126f);
+                boss.Spawn(player, anchorMaterial);
+                barrier.position = Vector3.forward * 124f;
+                return;
+            }
+
+            if (!boss.Alive)
+            {
+                sliceOpen = true;
+                barrier.gameObject.SetActive(false);
+            }
+        }
+
+        private void OnRewound()
+        {
+            Vector3 landing = player.transform.position;
+            foreach (RewindHunter hunter in hunters)
+                if (hunter != null) hunter.NoteRewind(landing);
         }
 
         public int LagOn(StreetEnemy enemy) =>
@@ -291,6 +387,7 @@ namespace Chronoblade.LevelTimeline
                 sandCap = source.sandCap,
                 sandStart = source.sandStart,
                 stopCost = source.stopCost,
+                stopDrainPerSecond = source.stopDrainPerSecond,
                 stopSeconds = source.stopSeconds,
                 stopCooldown = source.stopCooldown,
                 stopDamageScale = source.stopDamageScale,
@@ -307,9 +404,12 @@ namespace Chronoblade.LevelTimeline
                 hasteActionScale = source.hasteActionScale,
                 hasteMoveScale = source.hasteMoveScale,
                 hasteDamageTaken = source.hasteDamageTaken,
+                hasteDrainPerSecond = source.hasteDrainPerSecond,
                 rewindCooldown = source.rewindCooldown,
                 rewindLookback = source.rewindLookback,
                 rewindMinLookback = source.rewindMinLookback,
+                rewindHurtSeconds = source.rewindHurtSeconds,
+                rewindHurtScale = source.rewindHurtScale,
                 rewindSandCost = source.rewindSandCost,
                 hasteSandCost = source.hasteSandCost
             };

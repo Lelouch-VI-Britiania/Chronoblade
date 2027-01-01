@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!--This file represents the results of running a test suite-->
-<test-results name="/tmp/tmp.1glgLs4SZz/Core.Tests.dll" total="87" errors="0" failures="0" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2027-01-01" time="15:30:29">
+<test-results name="/tmp/tmp.wik2ccbq5w/Core.Tests.dll" total="87" errors="0" failures="0" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2027-01-01" time="15:32:28">
   <environment nunit-version="2.6.4.0" clr-version="4.0.30319.42000" os-version="Unix 6.12.120.0" platform="Unix" cwd="/agent/repos/tmp-d12063105d2223e7" machine-name="cursor" user="ubuntu" user-domain="cursor" />
   <culture-info current-culture="en-US" current-uiculture="en-US" />
-  <test-suite type="Assembly" name="/tmp/tmp.1glgLs4SZz/Core.Tests.dll" executed="True" result="Success" success="True" time="0.103" asserts="0">
+  <test-suite type="Assembly" name="/tmp/tmp.wik2ccbq5w/Core.Tests.dll" executed="True" result="Success" success="True" time="0.098" asserts="0">
     <results>
-      <test-suite type="Namespace" name="Chronoblade" executed="True" result="Success" success="True" time="0.099" asserts="0">
+      <test-suite type="Namespace" name="Chronoblade" executed="True" result="Success" success="True" time="0.094" asserts="0">
         <results>
-          <test-suite type="Namespace" name="Tests" executed="True" result="Success" success="True" time="0.099" asserts="0">
+          <test-suite type="Namespace" name="Tests" executed="True" result="Success" success="True" time="0.094" asserts="0">
             <results>
               <test-suite type="TestFixture" name="AbilityLedgerTests" executed="True" result="Success" success="True" time="0.026" asserts="0">
                 <results>
                   <test-case name="Chronoblade.Tests.AbilityLedgerTests.EarlyReleaseIsFreeAndCooldownStartsWhenStopEnds" executed="True" result="Success" success="True" time="0.016" asserts="6" />
-                  <test-case name="Chronoblade.Tests.AbilityLedgerTests.EncounterStartsAtSixtyAndStopsSpendForty" executed="True" result="Success" success="True" time="0.000" asserts="5" />
+                  <test-case name="Chronoblade.Tests.AbilityLedgerTests.EncounterStartsAtSixtyAndStopsSpendFifteen" executed="True" result="Success" success="True" time="0.000" asserts="7" />
                   <test-case name="Chronoblade.Tests.AbilityLedgerTests.FailedStopKeepsSandAndDoesNotStartCooldown" executed="True" result="Success" success="True" time="0.000" asserts="7" />
                   <test-case name="Chronoblade.Tests.AbilityLedgerTests.HitsPerfectDodgesRankUpsAndAnchorsRefillWithoutRepeating" executed="True" result="Success" success="True" time="0.002" asserts="13" />
                   <test-case name="Chronoblade.Tests.AbilityLedgerTests.InvalidTuningIsRejected" executed="True" result="Success" success="True" time="0.001" asserts="2" />
@@ -31,7 +31,7 @@
               <test-suite type="TestFixture" name="HistoryRingTests" executed="True" result="Success" success="True" time="0.011" asserts="0">
                 <results>
                   <test-case name="Chronoblade.Tests.HistoryRingTests.ALongFrameFillsCrossedStampsInsteadOfCopyingTheEndPose" executed="True" result="Success" success="True" time="0.007" asserts="8" />
-                  <test-case name="Chronoblade.Tests.HistoryRingTests.KeyEnemyHistoryIsRecordedButRestoreStaysPlayerOnly" executed="True" result="Success" success="True" time="0.002" asserts="11" />
+                  <test-case name="Chronoblade.Tests.HistoryRingTests.KeyEnemyHistoryIsRecordedButRestoreStaysPlayerOnly" executed="True" result="Success" success="True" time="0.003" asserts="11" />
                   <test-case name="Chronoblade.Tests.HistoryRingTests.SamplesLandOnAFiveHundredthsGridAndKeepAtMostThreeSeconds" executed="True" result="Success" success="True" time="0.000" asserts="4" />
                 </results>
               </test-suite>
@@ -39,12 +39,12 @@
                 <results>
                   <test-case name="Chronoblade.Tests.LagBoardTests.DeadTargetsClearWithoutBurstAndDiscardPaysNothing" executed="True" result="Success" success="True" time="0.001" asserts="2" />
                   <test-case name="Chronoblade.Tests.LagBoardTests.FrozenHitsStackToFiveAndReleaseOncePerLivingTarget" executed="True" result="Success" success="True" time="0.000" asserts="17" />
-                  <test-case name="Chronoblade.Tests.LagBoardTests.StopDamageScaleRoundsAwayFromZeroAndKeepsAMinimumOfOne" executed="True" result="Success" success="True" time="0.000" asserts="4" />
+                  <test-case name="Chronoblade.Tests.LagBoardTests.StopDamageScaleRoundsAwayFromZeroAndKeepsAMinimumOfOne" executed="True" result="Success" success="True" time="0.000" asserts="5" />
                 </results>
               </test-suite>
-              <test-suite type="TestFixture" name="LocalTimeDomainTests" executed="True" result="Success" success="True" time="0.008" asserts="0">
+              <test-suite type="TestFixture" name="LocalTimeDomainTests" executed="True" result="Success" success="True" time="0.007" asserts="0">
                 <results>
-                  <test-suite type="ParameterizedTest" name="ClockDifferenceMatchesStopDurationAtDifferentFrameRates" executed="True" result="Success" success="True" time="0.002" asserts="0">
+                  <test-suite type="ParameterizedTest" name="ClockDifferenceMatchesStopDurationAtDifferentFrameRates" executed="True" result="Success" success="True" time="0.001" asserts="0">
                     <results>
                       <test-case name="Chronoblade.Tests.LocalTimeDomainTests.ClockDifferenceMatchesStopDurationAtDifferentFrameRates(30)" executed="True" result="Success" success="True" time="0.001" asserts="2" />
                       <test-case name="Chronoblade.Tests.LocalTimeDomainTests.ClockDifferenceMatchesStopDurationAtDifferentFrameRates(60)" executed="True" result="Success" success="True" time="0.000" asserts="2" />
@@ -54,15 +54,15 @@
                   <test-case name="Chronoblade.Tests.LocalTimeDomainTests.ExactStopBoundarySkipsSimulationButNotAnchorsOrOtherDomains" executed="True" result="Success" success="True" time="0.002" asserts="7" />
                   <test-case name="Chronoblade.Tests.LocalTimeDomainTests.ExpiryInsideFrameOnlyAdvancesTheUnfrozenRemainder" executed="True" result="Success" success="True" time="0.001" asserts="3" />
                   <test-case name="Chronoblade.Tests.LocalTimeDomainTests.InvalidTimesDoNotCorruptTheClock" executed="True" result="Success" success="True" time="0.001" asserts="9" />
-                  <test-case name="Chronoblade.Tests.LocalTimeDomainTests.ManualResumeIsIdempotentAndDoesNotCatchUp" executed="True" result="Success" success="True" time="0.001" asserts="3" />
+                  <test-case name="Chronoblade.Tests.LocalTimeDomainTests.ManualResumeIsIdempotentAndDoesNotCatchUp" executed="True" result="Success" success="True" time="0.000" asserts="3" />
                 </results>
               </test-suite>
-              <test-suite type="TestFixture" name="PlayerMachineTests" executed="True" result="Success" success="True" time="0.014" asserts="0">
+              <test-suite type="TestFixture" name="PlayerMachineTests" executed="True" result="Success" success="True" time="0.012" asserts="0">
                 <results>
                   <test-case name="Chronoblade.Tests.PlayerMachineTests.ASubstepHitWindowIsNotSkippedDuringAHitch" executed="True" result="Success" success="True" time="0.001" asserts="1" />
-                  <test-suite type="ParameterizedTest" name="BufferedGroundAndAirRoutesAreFrameRateIndependent" executed="True" result="Success" success="True" time="0.003" asserts="0">
+                  <test-suite type="ParameterizedTest" name="BufferedGroundAndAirRoutesAreFrameRateIndependent" executed="True" result="Success" success="True" time="0.002" asserts="0">
                     <results>
-                      <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferedGroundAndAirRoutesAreFrameRateIndependent(15)" executed="True" result="Success" success="True" time="0.002" asserts="12" />
+                      <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferedGroundAndAirRoutesAreFrameRateIndependent(15)" executed="True" result="Success" success="True" time="0.001" asserts="12" />
                       <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferedGroundAndAirRoutesAreFrameRateIndependent(30)" executed="True" result="Success" success="True" time="0.000" asserts="12" />
                       <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferedGroundAndAirRoutesAreFrameRateIndependent(60)" executed="True" result="Success" success="True" time="0.000" asserts="12" />
                       <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferedGroundAndAirRoutesAreFrameRateIndependent(144)" executed="True" result="Success" success="True" time="0.000" asserts="12" />
@@ -70,7 +70,7 @@
                   </test-suite>
                   <test-suite type="ParameterizedTest" name="BufferIsInclusiveAndExpiresInsteadOfReplaying" executed="True" result="Success" success="True" time="0.001" asserts="0">
                     <results>
-                      <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferIsInclusiveAndExpiresInsteadOfReplaying(0.15d,Ground2)" executed="True" result="Success" success="True" time="0.001" asserts="3" />
+                      <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferIsInclusiveAndExpiresInsteadOfReplaying(0.15d,Ground2)" executed="True" result="Success" success="True" time="0.000" asserts="3" />
                       <test-case name="Chronoblade.Tests.PlayerMachineTests.BufferIsInclusiveAndExpiresInsteadOfReplaying(0.151d,Ground1)" executed="True" result="Success" success="True" time="0.000" asserts="3" />
                     </results>
                   </test-suite>
@@ -103,7 +103,7 @@
                   <test-case name="Chronoblade.Tests.PullReelTests.ReelStartsAtTheOriginalPointAndFinishesOnTheLandingPoint" executed="True" result="Success" success="True" time="0.001" asserts="5" />
                 </results>
               </test-suite>
-              <test-suite type="TestFixture" name="PullSelectTests" executed="True" result="Success" success="True" time="0.004" asserts="0">
+              <test-suite type="TestFixture" name="PullSelectTests" executed="True" result="Success" success="True" time="0.003" asserts="0">
                 <results>
                   <test-case name="Chronoblade.Tests.PullSelectTests.AirborneScoutIsNotPulled" executed="True" result="Success" success="True" time="0.001" asserts="2" />
                   <test-case name="Chronoblade.Tests.PullSelectTests.AnchoredGuardInFrontIsNotPulled" executed="True" result="Success" success="True" time="0.000" asserts="2" />
@@ -116,7 +116,7 @@
                   <test-case name="Chronoblade.Tests.PullSelectTests.TargetBehindThePlayerIsIgnored" executed="True" result="Success" success="True" time="0.000" asserts="2" />
                 </results>
               </test-suite>
-              <test-suite type="TestFixture" name="RewindPlannerTests" executed="True" result="Success" success="True" time="0.002" asserts="0">
+              <test-suite type="TestFixture" name="RewindPlannerTests" executed="True" result="Success" success="True" time="0.001" asserts="0">
                 <results>
                   <test-case name="Chronoblade.Tests.RewindPlannerTests.OccupiedLookbackSearchesTowardTheTwoSecondFloor" executed="True" result="Success" success="True" time="0.001" asserts="6" />
                   <test-case name="Chronoblade.Tests.RewindPlannerTests.PreferredSampleIsTwoPointFiveSecondsAgoWhenSafe" executed="True" result="Success" success="True" time="0.000" asserts="3" />
@@ -143,7 +143,7 @@
                   <test-case name="Chronoblade.Tests.StreetRouteTests.InvalidEncounterDataCannotMakeAnUnreachableExit" executed="True" result="Success" success="True" time="0.000" asserts="2" />
                 </results>
               </test-suite>
-              <test-suite type="TestFixture" name="StyleRankTests" executed="True" result="Success" success="True" time="0.003" asserts="0">
+              <test-suite type="TestFixture" name="StyleRankTests" executed="True" result="Success" success="True" time="0.004" asserts="0">
                 <results>
                   <test-case name="Chronoblade.Tests.StyleRankTests.BurstAndPerfectDodgeRefreshTheIdleTimer" executed="True" result="Success" success="True" time="0.001" asserts="2" />
                   <test-case name="Chronoblade.Tests.StyleRankTests.HurtDropsScoreAndBreaksTheNoHitCountWithoutLoweringTheHeldGrade" executed="True" result="Success" success="True" time="0.001" asserts="6" />

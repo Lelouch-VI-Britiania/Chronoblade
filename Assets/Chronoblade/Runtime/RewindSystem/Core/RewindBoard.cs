@@ -81,6 +81,14 @@ namespace Chronoblade.RewindSystem
             if (!actors.TryGetValue(playerId, out IRewindActor player) || !player.CanRestore) return false;
             if (!player.ApplyRestore(plan.Sample)) return false;
 
+            foreach (var pair in actors)
+            {
+                if (pair.Key == playerId || !pair.Value.CanRestore) continue;
+                if (!rings.TryGetValue(pair.Key, out HistoryRing history)) continue;
+                if (!history.TryQuery(plan.Sample.Time, out RewindSample sample)) continue;
+                pair.Value.ApplyRestore(sample);
+            }
+
             if (rings.TryGetValue(playerId, out HistoryRing ring)) ring.DropAfter(plan.Sample.Time);
             previous.Clear();
             current.Clear();

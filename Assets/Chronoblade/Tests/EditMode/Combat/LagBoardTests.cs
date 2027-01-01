@@ -44,6 +44,7 @@ namespace Chronoblade.Tests
         [Test]
         public void StopDamageScaleRoundsAwayFromZeroAndKeepsAMinimumOfOne()
         {
+            Assert.That(CombatMath.ScaleDamage(10, 0.60f), Is.EqualTo(6));
             Assert.That(CombatMath.ScaleDamage(10, 0.65f), Is.EqualTo(7));
             Assert.That(CombatMath.ScaleDamage(18, 0.65f), Is.EqualTo(12));
             Assert.That(CombatMath.ScaleDamage(1, 0.65f), Is.EqualTo(1));

@@ -27,6 +27,13 @@ namespace Chronoblade.RewindSystem
             lastPosition = transform.position;
         }
 
+        public void Configure(bool canRecord, bool canRestore, int id)
+        {
+            record = canRecord;
+            restore = canRestore;
+            actorId = id;
+        }
+
         public void BumpGeneration() => generation++;
 
         public void WritePose(ref RewindSample sample)
