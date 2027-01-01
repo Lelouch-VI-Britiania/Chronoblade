@@ -1,5 +1,11 @@
 {
   "name": "Chronoblade.Lab.Tests",
-  "references": ["Chronoblade.Timing", "Chronoblade.Lab", "Unity.InputSystem"],
+  "references": [
+    "Chronoblade.Timing",
+    "Chronoblade.Combat.Core",
+    "Chronoblade.Combat",
+    "Chronoblade.Lab",
+    "Unity.InputSystem"
+  ],
   "optionalUnityReferences": ["TestAssemblies"]
 }
