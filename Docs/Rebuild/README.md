@@ -18,10 +18,11 @@
 ## 场景配置
 
 - 五个城市网格 `Avenue`、`Skyline`、`Mercantile`、`Railyard`、`Orrery` 共用 `Art/District/Faultline.mat`。
-- 可行走地面是隐藏的 `Lane Floor`，两侧 `West Curb` / `East Curb` 把角色留在 x=-6..6。
+- 街边废墟网格 `Evacuation`、`Derailment`、`Aftermath` 放在路缘外侧。残骸、路灯和碎石用 `Faultline.mat`，植株用 `Overgrowth.mat`。这些网格没有碰撞体，不改 `Lane Floor`、路缘、三处封锁或终点。
+- 可行走地面是隐藏的 `Lane Floor`，两侧 `West Curb` / `East Curb` 把角色留在 x=-6..6。主路净宽 12 m，封锁开口保持畅通。
 - `DistrictRun` 按站点生成 `Scout` 与 `Anchor`，并用局部时间域推进敌人。Q 或 LB 切换停时。玩家、镜头和界面不受这条时间域影响。没有使用全局 `Time.timeScale`。
 - 黄昏天空是 `Art/Sky/Emberfall.mat`。线性雾从 58 m 开始，到 250 m 结束，远处时环仍应看得见。
 
 ## 验收边界
 
-本机已安装 Unity 6000.3.31f1，但编辑器没有可用授权，批处理返回 198。因此没有跑 Play Mode、模型导入或实际渲染。离线编译和纯 C# 测试不能代替这些检查。打开工程后请确认 Console 无 Missing Script / Missing Mesh，角色能沿街道走动，三处封锁和终点都能完成。
+本机已安装 Unity 6000.3.31f1，但编辑器没有可用授权，批处理返回 198。因此没有跑 Play Mode、模型导入或实际渲染。离线编译和纯 C# 测试不能代替这些检查。打开工程后请确认 Console 无 Missing Script / Missing Mesh，角色能沿街道走动，三处封锁和终点都能完成。街边应能看到撤离残骸、脱轨车体、碎石、植株和路灯，且它们不伸进主路或挡住封锁开口。
