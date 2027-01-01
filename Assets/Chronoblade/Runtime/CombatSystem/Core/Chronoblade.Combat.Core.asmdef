@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Combat.Core",
+  "rootNamespace": "Chronoblade.CombatSystem",
+  "noEngineReferences": true
+}
