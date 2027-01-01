@@ -9,6 +9,7 @@ namespace Chronoblade.Lab
         private enum Path { Patrol, Orbit }
 
         [SerializeField] private bool stopImmune;
+        [SerializeField] private TimeDomain domain = TimeDomain.Enemy;
         [SerializeField] private Path path;
         [SerializeField, Min(0.1f)] private float cycleSeconds = 4f;
         [SerializeField] private Vector3 patrolOffset;
@@ -18,6 +19,7 @@ namespace Chronoblade.Lab
         private float phase;
 
         public bool IsStopImmune => stopImmune;
+        public TimeDomain Domain => domain;
 
         private void Awake()
         {

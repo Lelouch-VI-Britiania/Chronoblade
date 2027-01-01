@@ -19,7 +19,8 @@ namespace Chronoblade.Lab
         private float yaw;
         private float pitch;
 
-        public LocalTimeDomain Clock { get; } = new LocalTimeDomain();
+        public TimeManager Manager { get; } = new TimeManager();
+        public LocalTimeDomain Clock => Manager.Clock;
         public float StopDuration => stopSeconds;
 
         private void Awake()
@@ -29,11 +30,30 @@ namespace Chronoblade.Lab
             pitch = transform.eulerAngles.x;
         }
 
-        private void OnEnable() => Clock.StopChanged += ShowStop;
+        private void OnEnable()
+        {
+            Clock.StopChanged += ShowStop;
+            if (participants == null) return;
+            for (int i = 0; i < participants.Length; i++)
+            {
+                LabMotion participant = participants[i];
+                if (participant != null)
+                    Manager.Register(participant, participant.Domain);
+            }
+        }
 
         private void OnDisable()
         {
             Clock.StopChanged -= ShowStop;
+            if (participants != null)
+            {
+                for (int i = 0; i < participants.Length; i++)
+                {
+                    LabMotion participant = participants[i];
+                    if (participant != null)
+                        Manager.Unregister(participant);
+                }
+            }
             view.backgroundColor = clearColor;
         }
 
@@ -45,15 +65,15 @@ namespace Chronoblade.Lab
         private void Update()
         {
             float dt = Time.unscaledDeltaTime;
-            Clock.Advance(dt, participants);
+            Manager.Advance(dt);
 
             // Input changes the state at the end of the elapsed interval, never retroactively.
             Keyboard keys = Keyboard.current;
             if (keys == null) return;
             if (keys.spaceKey.wasPressedThisFrame)
             {
-                if (Clock.IsStopped) Clock.Resume();
-                else Clock.TryStop(stopSeconds);
+                if (Manager.IsStopped) Manager.Resume();
+                else Manager.TryStop(stopSeconds);
             }
 
             yaw += (keys.eKey.ReadValue() - keys.qKey.ReadValue()) * orbitSpeed * dt;

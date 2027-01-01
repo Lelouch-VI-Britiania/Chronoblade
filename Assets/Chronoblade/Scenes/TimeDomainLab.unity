@@ -723,6 +723,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   stopImmune: 0
+  domain: 1
   path: 0
   cycleSeconds: 4.5
   patrolOffset: {x: 0.3, y: 0, z: 1.8}
@@ -823,6 +824,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   stopImmune: 1
+  domain: 1
   path: 0
   cycleSeconds: 5.6
   patrolOffset: {x: 0.3, y: 0, z: -1.8}
@@ -923,6 +925,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   stopImmune: 0
+  domain: 2
   path: 1
   cycleSeconds: 3.8
   patrolOffset: {x: 0, y: 0, z: 0}
@@ -1023,6 +1026,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   stopImmune: 0
+  domain: 3
   path: 1
   cycleSeconds: 6
   patrolOffset: {x: 0, y: 0, z: 0}

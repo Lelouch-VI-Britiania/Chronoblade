@@ -4,7 +4,7 @@
 
 - **暮桥区**（默认构建入口）：`DuskStreet.unity`，沿废墟主路推进三处封锁并抵达终点。[路线、角色替换与验收边界](Docs/Rebuild/README.md)
 - **T2 主角控制器**：`ControllerLab.unity`，用训练靶测试移动、连招和无敌帧。[按键、Prefab、参数与验收步骤](Docs/T2/README.md)
-- **局部时间域验证场**：`TimeDomainLab.unity`，用巡逻体和弹道单独验证局部停时。此场景没有攻击判定，空格是停时验证开关。
+- **局部时间域验证场**：`TimeDomainLab.unity`，用巡逻体和弹道单独验证局部停时。此场景没有攻击判定，空格是停时验证开关。[T1 时间域、场景与验收步骤](Docs/T1/README.md)
 
 ## 在 Unity 中运行
 
@@ -28,8 +28,9 @@
 ## 局部时间域验证场 · 实现与场景配置
 
 - `Assets/Chronoblade/Runtime/Timing/` 是无引擎引用的 C# 程序集。每个 `LocalTimeDomain` 拥有独立的实时时钟、局部时钟与停时余量。`TryStop` 拒绝叠加，`Resume` 可重复调用，状态切换发出 `StopChanged`。
-- `Runtime/Lab/TimeDomainLab.cs` 挂在 Main Camera。它将 `Time.unscaledDeltaTime` 交给时间域，独立处理输入、主角和相机。`Stop Seconds`、移动速度、场地半径与环视速度在 Inspector 配置。`LabHud.cs` 显示时钟、倒计时与按键。
-- `Runtime/Lab/LabMotion.cs` 实现 `ITimeAffected`，由 Main Camera 的 `Participants` 显式引用。`Soldier` 和 `Anchored Soldier` 使用 Patrol；`Projectile` 和 `Sweep Mechanism` 使用 Orbit，轴心为场地原点。只有 `Anchored Soldier` 勾选 `Stop Immune`。静态场地和主角不加入列表。
+- `TimeManager` 按 `TimeDomain` 注册对象，并提供 `SetDomainScale`、`Register`、`Unregister`。停时只冻结 `Enemy`、`Projectile` 和 `Environment`。`Player`、`UI`、相机和输入保持实时。管理器不修改全局 `Time.timeScale`。
+- `Runtime/Lab/TimeDomainLab.cs` 挂在 Main Camera。它将 `Time.unscaledDeltaTime` 交给 `TimeManager`，独立处理输入、主角和相机。`Stop Seconds`、移动速度、场地半径与环视速度在 Inspector 配置。`LabHud.cs` 显示时钟、倒计时与按键。
+- `Runtime/Lab/LabMotion.cs` 实现 `ITimeAffected`，由 Main Camera 的 `Participants` 显式引用并注册。`Soldier` 属于 `Enemy`，`Projectile` 属于 `Projectile`，`Sweep Mechanism` 属于 `Environment`。`Soldier` 和 `Anchored Soldier` 使用 Patrol；`Projectile` 和 `Sweep Mechanism` 使用 Orbit，轴心为场地原点。只有 `Anchored Soldier` 勾选 `Stop Immune`。静态场地和主角不加入列表。
 - `Settings/` 存放 URP 渲染器与后处理。`Art/` 包含原创低多边形 FBX、共享基础色与发光色板、URP Lit 材质和中文字体子集。首场景已在 `ProjectSettings/EditorBuildSettings.asset` 启用。
 
 核心规则：`冻结部分 = min(停时余量, 实际帧长)`。普通对象只收到 `实际帧长 - 冻结部分`，零增量时不调用 `Tick`；免疫对象收到完整帧长。例如某帧耗时 16 ms，而停时还剩 6 ms，普通兵只前进 10 ms，锚定兵前进 16 ms。
@@ -40,7 +41,7 @@
 
 打开 **Window → General → Test Runner**，分别执行：
 
-- **EditMode** → `Chronoblade.Timing.Tests`：时间域 7 项，加上停时冷却 2 项。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
+- **EditMode** → `Chronoblade.Timing.Tests`：局部时钟 7 项、停时冷却 2 项，以及 `TimeManager` 的分域停时、倍率、注册和注销。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
 - **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试。
 - **EditMode** → `Chronoblade.Route.Tests`：暮桥区三处封锁不能跳过，清场后才能走向终点。
 - **PlayMode** → `Chronoblade.Lab.Tests`：时间域、T2 场景，以及 DuskStreet 按住前进后仍贴地。运行时请勿操作键鼠或手柄。此测试不验证最终画面。

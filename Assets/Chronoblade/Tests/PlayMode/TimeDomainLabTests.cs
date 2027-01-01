@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using Chronoblade.Lab;
+using Chronoblade.Timing;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,6 +24,10 @@ namespace Chronoblade.Tests
             var player = roots.Single(go => go.name == "Player").transform;
             var actors = roots.Select(go => go.GetComponent<LabMotion>()).Where(c => c != null).ToArray();
             Assert.That(actors.Length, Is.EqualTo(4));
+            Assert.That(lab.Manager.RegisteredCount, Is.EqualTo(4));
+            Assert.That(actors.Single(a => a.name == "Soldier").Domain, Is.EqualTo(TimeDomain.Enemy));
+            Assert.That(actors.Single(a => a.name == "Projectile").Domain, Is.EqualTo(TimeDomain.Projectile));
+            Assert.That(actors.Single(a => a.name == "Sweep Mechanism").Domain, Is.EqualTo(TimeDomain.Environment));
             Assert.That(actors.Single(a => a.IsStopImmune).name, Is.EqualTo("Anchored Soldier"));
 
             var filters = roots.Select(go => go.GetComponent<MeshFilter>()).Where(c => c != null).ToArray();

@@ -31,11 +31,13 @@ namespace Chronoblade.Timing
             StopChanged?.Invoke(false);
         }
 
-        public void Advance(float realDelta, IReadOnlyList<ITimeAffected> targets)
+        // Advances the clocks and returns the unfrozen portion of this frame.
+        // Callers that own their own registration list use this instead of Advance.
+        public float AdvanceClock(float realDelta)
         {
             if (realDelta < 0 || float.IsNaN(realDelta) || float.IsInfinity(realDelta))
                 throw new ArgumentOutOfRangeException(nameof(realDelta));
-            if (realDelta == 0) return;
+            if (realDelta == 0) return 0f;
 
             // If Stop expires mid-frame only the tail of this frame belongs to local time.
             double frozen = Math.Min(StopRemaining, realDelta);
@@ -45,11 +47,18 @@ namespace Chronoblade.Timing
             StopRemaining -= frozen;
             if (frozen > 0 && !IsStopped)
                 StopChanged?.Invoke(false);
+            return (float)localDelta;
+        }
+
+        public void Advance(float realDelta, IReadOnlyList<ITimeAffected> targets)
+        {
+            float localDelta = AdvanceClock(realDelta);
+            if (realDelta == 0) return;
 
             for (int i = 0; i < targets.Count; i++)
             {
                 ITimeAffected target = targets[i];
-                float delta = target.IsStopImmune ? realDelta : (float)localDelta;
+                float delta = target.IsStopImmune ? realDelta : localDelta;
                 if (delta > 0)
                     target.Tick(delta);
             }
