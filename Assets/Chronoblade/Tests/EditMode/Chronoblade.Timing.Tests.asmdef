@@ -1,0 +1,6 @@
+{
+  "name": "Chronoblade.Timing.Tests",
+  "references": ["Chronoblade.Timing"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
