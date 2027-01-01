@@ -47,8 +47,8 @@ namespace Chronoblade.Lab
         {
             clock.Advance(Time.unscaledDeltaTime, participants);
             Vector3 focus = Vector3.ProjectOnPlane(player.transform.position, Vector3.up);
-            view.orthographicSize = Mathf.Max(5.8f, 8.4f / view.aspect);
-            transform.position = cameraOrigin + focus * .37f;
+            view.orthographicSize = Mathf.Max(3.2f, 4.35f / view.aspect);
+            transform.position = cameraOrigin + focus * .83f + Vector3.up * (.42f + player.transform.position.y * .42f);
 
             if (Keyboard.current?.hKey.wasPressedThisFrame == true ||
                 Gamepad.current?.dpad.down.wasPressedThisFrame == true)

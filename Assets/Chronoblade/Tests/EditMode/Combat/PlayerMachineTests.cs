@@ -45,6 +45,18 @@ namespace Chronoblade.Tests
         }
 
         [TestCase(15)]
+        [TestCase(60)]
+        [TestCase(144)]
+        public void FreeMovementOffersOneSecondOfTravelRegardlessOfFrameRate(int fps)
+        {
+            for (int frame = 1; frame <= fps; frame++)
+                player.AdvanceTo(frame / (double)fps);
+
+            Assert.That(body.Travel, Is.EqualTo(tuning.moveSpeed).Within(.001));
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+        }
+
+        [TestCase(15)]
         [TestCase(30)]
         [TestCase(60)]
         [TestCase(144)]

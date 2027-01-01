@@ -15,7 +15,7 @@ namespace Chronoblade.CombatSystem
     [DisallowMultipleComponent]
     public sealed class PlayerController : MonoBehaviour, IPlayerBody, IHitTarget
     {
-        [SerializeField] private PlayerConfig config;
+        [SerializeField] private CharacterProfile character;
         [SerializeField] private InputActionAsset controls;
         [SerializeField] private LayerMask hitLayers = ~0;
 
@@ -28,18 +28,24 @@ namespace Chronoblade.CombatSystem
         private Vector3 committedDirection;
 
         public PlayerMachine Machine { get; private set; }
-        public PlayerTuning Tuning => config.tuning;
+        public CharacterProfile Character => character;
+        public PlayerTuning Tuning => character.controllerConfig.tuning;
+        public Transform NearbyTarget { get; set; }
+        public event System.Action<Vector3, PlayerAction> HitConfirmed;
 
         private void OnEnable()
         {
-            if (config == null || controls == null || Tuning == null || !Tuning.Valid)
+            if (character == null || character.controllerConfig == null || Tuning == null || !Tuning.Valid)
             {
-                Debug.LogError("PlayerController 需要有效的 PlayerConfig 和 Gameplay 输入映射。", this);
+                Debug.LogError("PlayerController 需要配置可用角色与动作参数。", this);
                 enabled = false;
                 return;
             }
 
             motor = GetComponent<CharacterController>();
+            motor.height = character.height;
+            motor.radius = character.radius;
+            motor.center = Vector3.up * (character.height * .5f);
             Camera main = Camera.main;
             view = main == null ? null : main.transform;
             motor.Move(Vector3.down * .03f);
@@ -66,7 +72,13 @@ namespace Chronoblade.CombatSystem
         private void CommitDirection(PlayerAction action)
         {
             struck.Clear();
-            if (direction.sqrMagnitude > 0) transform.forward = direction.normalized;
+            Vector3 aim = direction;
+            if (Machine.Attack != null && NearbyTarget != null)
+            {
+                Vector3 toward = Vector3.ProjectOnPlane(NearbyTarget.position - transform.position, Vector3.up);
+                if (toward.sqrMagnitude > .01f && toward.sqrMagnitude < 9f) aim = toward;
+            }
+            if (aim.sqrMagnitude > 0) transform.forward = aim.normalized;
             bool backstep = action == PlayerAction.Dodge && direction.sqrMagnitude == 0;
             committedDirection = backstep ? -transform.forward : transform.forward;
         }
@@ -91,7 +103,10 @@ namespace Chronoblade.CombatSystem
             {
                 IHitTarget target = overlaps[i].GetComponentInParent<IHitTarget>();
                 if (target == null || ReferenceEquals(target, this) || !struck.Add(target)) continue;
-                connected |= target.TryHit(action, attack.damage);
+                Vector3 contact = overlaps[i].ClosestPoint(center);
+                if (!target.TryHit(action, attack.damage)) continue;
+                connected = true;
+                HitConfirmed?.Invoke(contact, action);
             }
             return connected;
         }

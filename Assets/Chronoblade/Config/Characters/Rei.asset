@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59346736ea944d9f96f9e3c827c1f47d, type: 3}
+  m_Name: Rei
+  m_EditorClassIdentifier:
+  displayName: "凛"
+  viewPrefab: {fileID: 900002, guid: 00598342ae024968b6ed1c210b4276e7, type: 3}
+  controllerConfig: {fileID: 11400000, guid: d1174be1fe7143f0a463a7123f288cf4, type: 2}
+  height: 1.96
+  radius: 0.34

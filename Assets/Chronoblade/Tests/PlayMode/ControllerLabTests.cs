@@ -14,6 +14,36 @@ namespace Chronoblade.Tests
     public class ControllerLabTests
     {
         [UnityTest]
+        public IEnumerator HeldKeysAndLeftStickActuallyDisplaceThePlayerCapsule()
+        {
+            yield return SceneManager.LoadSceneAsync("ControllerLab");
+            yield return null;
+            var player = GameObject.FindWithTag("Player").GetComponent<PlayerController>();
+            Assert.That(player.GetComponentInChildren<CharacterView>(), Is.Not.Null);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                var from = player.transform.position;
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                yield return new WaitForSecondsRealtime(.4f);
+                Assert.That(player.transform.position.z, Is.GreaterThan(from.z + 1));
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                from = player.transform.position;
+                InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.right });
+                yield return new WaitForSecondsRealtime(.3f);
+                Assert.That(player.transform.position.x, Is.GreaterThan(from.x + .8f));
+                Assert.That(player.GetComponent<CharacterController>().isGrounded, Is.True);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.RemoveDevice(pad);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator PrefabCompletesEightDistinctHitsAndReturnsToFloor()
         {
             yield return SceneManager.LoadSceneAsync("ControllerLab");
