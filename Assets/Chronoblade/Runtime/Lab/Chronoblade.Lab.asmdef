@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Lab",
+  "rootNamespace": "Chronoblade.Lab",
+  "references": ["Chronoblade.Timing", "Unity.InputSystem"]
+}
