@@ -1,17 +1,19 @@
 # 时痕 / Chronoblade
 
-[T0 项目规范与验收单](Docs/T0/README.md) 描述目标切片的设计、输入、目录、模块和原创边界。下文仅说明现有验证场的运行方式。
+原创高速近战垂直切片。目标与边界见 [T0 项目规范](Docs/T0/README.md)。当前有两个独立练习场，按键不同：
 
-原创高速近战垂直切片。当前只交付**卡 01：局部时间域验证场**，用于验收哪些对象会停、停多久、如何恢复。巡逻体与环形弹道用于观察运动，没有碰撞、伤害、敌人 AI 或招式。空格是验证开关，不是最终的战斗技能。
+- **T2 主角控制器**（默认构建入口）：`ControllerLab.unity`，用训练靶测试移动、连招和无敌帧。[按键、Prefab、参数与验收步骤](Docs/T2/README.md)
+- **局部时间域验证场**：`TimeDomainLab.unity`，用巡逻体和弹道单独验证局部停时。此场景没有攻击判定，空格是停时验证开关。
 
 ## 在 Unity 中运行
 
 1. 在 Unity Hub 安装 Unity 6.3 LTS **6000.3.31f1**，选择 **Add project from disk**，指向包含 `Assets`、`Packages` 和 `ProjectSettings` 的根目录。
 2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
-3. 打开 `Assets/Chronoblade/Scenes/TimeDomainLab.unity`。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
-4. **WASD** 按镜头方向移动青色主角，**Q/E** 环视，**空格** 触发 3 秒停时，再按可提前解除。停时期间可以同时移动和转动镜头。
+3. 在 `Assets/Chronoblade/Scenes/` 打开目标场景。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
+4. **ControllerLab**：WASD 移动、空格跳跃、左 Ctrl 冲刺、左 Shift 闪避、左键轻击、右键挑空或下劈。Backspace 重置。
+5. **TimeDomainLab**：WASD 移动、Q/E 环视、空格触发 3 秒停时，再按提前解除。
 
-## 手动验收
+## 局部时间域验证场 · 手动验收
 
 - [ ] 导入完成后 Console 无编译错误、Missing Script 或 Missing Mesh。表盘、中央指针、持刃主角、两名巡逻体和环形弹道都可见，材质不呈错误洋红色，中文没有方框。
 - [ ] 初始两只时钟同步走动，红色普通兵与金色锚定兵来回巡逻，红色弹道沿外圈飞行，中央指针转动。
@@ -21,7 +23,7 @@
 - [ ] 再次触发，约 1 秒后再按空格。立即解除，两钟之差只增加实际冻结时长；长按空格不应连发。
 - [ ] 全程检查 **Project Settings → Time → Time Scale** 保持为 1。
 
-## 实现与场景配置
+## 局部时间域验证场 · 实现与场景配置
 
 - `Assets/Chronoblade/Runtime/Timing/` 是无引擎引用的 C# 程序集。每个 `LocalTimeDomain` 拥有独立的实时时钟、局部时钟与停时余量。`TryStop` 拒绝叠加，`Resume` 可重复调用，状态切换发出 `StopChanged`。
 - `Runtime/Lab/TimeDomainLab.cs` 挂在 Main Camera。它将 `Time.unscaledDeltaTime` 交给时间域，独立处理输入、主角和相机。`Stop Seconds`、移动速度、场地半径与环视速度在 Inspector 配置。`LabHud.cs` 显示时钟、倒计时与按键。
@@ -37,7 +39,8 @@
 打开 **Window → General → Test Runner**，分别执行：
 
 - **EditMode** → `Chronoblade.Timing.Tests`：7 个用例。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
-- **PlayMode** → `Chronoblade.Lab.Tests`：1 个场景集成用例。加载首场景、检查网格与主角尺寸，使用虚拟键盘验证停时、移动、环视及解除。运行时请勿操作键盘。此测试不验证最终画面。
+- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试。
+- **PlayMode** → `Chronoblade.Lab.Tests`：1 项时间域、2 项 T2 场景集成测试。运行时请勿操作键鼠或手柄。此测试不验证最终画面。
 
 也可在项目根目录用 Unity 批处理运行，`UNITY` 指向编辑器可执行文件，先关闭此项目的交互式编辑器：
 
@@ -46,14 +49,16 @@
 "$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform PlayMode -testResults "$PWD/TestResults-Play.xml" -logFile -
 ```
 
-**没有 Unity 时**，Ubuntu 24.04 安装 `mono-mcs`、`nunit-console`、`libnunit-framework2.6.3-cil` 后，可在工程根目录单独跑相同的 7 项纯 C# 测试：
+**没有 Unity 时**，Ubuntu 24.04 安装 `mono-mcs`、`nunit-console`、`libnunit-framework2.6.3-cil` 后，可在工程根目录运行两个场景的纯 C# 测试：
 
 ```sh
 out=$(mktemp -d)
-mcs -target:library -warnaserror -out:"$out/Timing.dll" Assets/Chronoblade/Runtime/Timing/*.cs
-mcs -target:library -warnaserror -out:"$out/Timing.Tests.dll" -r:"$out/Timing.dll" \
-  -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll Assets/Chronoblade/Tests/EditMode/*.cs
-nunit-console -nologo -labels -xml="$out/results.xml" "$out/Timing.Tests.dll"
+mcs -target:library -warnaserror -out:"$out/Core.dll" \
+  Assets/Chronoblade/Runtime/Timing/*.cs Assets/Chronoblade/Runtime/CombatSystem/Core/*.cs
+mcs -target:library -warnaserror -out:"$out/Core.Tests.dll" -r:"$out/Core.dll" \
+  -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll \
+  Assets/Chronoblade/Tests/EditMode/*.cs Assets/Chronoblade/Tests/EditMode/Combat/*.cs
+nunit-console -nologo -labels -xml="$out/results.xml" "$out/Core.Tests.dll"
 ```
 
 独立测试不能代替 Unity 的包解析、模型导入、渲染与 Play Mode 验收。
