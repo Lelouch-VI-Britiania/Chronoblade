@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f35f70111c644370bd3c3a7dec1db704, type: 3}
+  m_Name: PlayerDefaults
+  m_EditorClassIdentifier:
+  tuning:
+    inputBuffer: 0.15
+    moveSpeed: 5.8
+    jumpSpeed: 10
+    gravity: 25
+    airFallLimit: 1.2
+    plungeSpeed: 19
+    dashDuration: 0.16
+    dashSpeed: 18
+    dodgeDuration: 0.34
+    dodgeSpeed: 9
+    invulnerableFrom: 0.025
+    invulnerableUntil: 0.21
+    maxHealth: 100
+    ground1:
+      duration: 0.42
+      hitStart: 0.07
+      hitEnd: 0.14
+      chainStart: 0.18
+      chainEnd: 0.38
+      dodgeFrom: 0.14
+      stepDistance: 0.25
+      reach: 1.25
+      radius: 1.2
+      damage: 10
+    ground2:
+      duration: 0.45
+      hitStart: 0.08
+      hitEnd: 0.16
+      chainStart: 0.2
+      chainEnd: 0.41
+      dodgeFrom: 0.16
+      stepDistance: 0.22
+      reach: 1.25
+      radius: 1.2
+      damage: 12
+    ground3:
+      duration: 0.58
+      hitStart: 0.12
+      hitEnd: 0.23
+      chainStart: 0.29
+      chainEnd: 0.49
+      dodgeFrom: 0.23
+      stepDistance: 0.28
+      reach: 1.25
+      radius: 1.2
+      damage: 18
+    launcher:
+      duration: 0.54
+      hitStart: 0.1
+      hitEnd: 0.19
+      chainStart: 0.2
+      chainEnd: 0.45
+      dodgeFrom: 0.19
+      stepDistance: 0.15
+      reach: 1.25
+      radius: 1.2
+      damage: 14
+    air1:
+      duration: 0.4
+      hitStart: 0.06
+      hitEnd: 0.14
+      chainStart: 0.16
+      chainEnd: 0.37
+      dodgeFrom: 0.14
+      stepDistance: 0.08
+      reach: 1.25
+      radius: 1.2
+      damage: 9
+    air2:
+      duration: 0.43
+      hitStart: 0.07
+      hitEnd: 0.15
+      chainStart: 0.18
+      chainEnd: 0.4
+      dodgeFrom: 0.15
+      stepDistance: 0.08
+      reach: 1.25
+      radius: 1.2
+      damage: 11
+    air3:
+      duration: 0.52
+      hitStart: 0.1
+      hitEnd: 0.2
+      chainStart: 0.24
+      chainEnd: 0.46
+      dodgeFrom: 0.2
+      stepDistance: 0.08
+      reach: 1.25
+      radius: 1.2
+      damage: 16
+    impact:
+      duration: 0.44
+      hitStart: 0
+      hitEnd: 0.1
+      chainStart: 0.44
+      chainEnd: 0.44
+      dodgeFrom: 0.14
+      stepDistance: 0
+      reach: 0
+      radius: 2.4
+      damage: 22

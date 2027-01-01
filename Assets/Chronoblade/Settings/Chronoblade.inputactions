@@ -1,0 +1,184 @@
+{
+  "name": "Chronoblade",
+  "maps": [
+    {
+      "name": "Gameplay",
+      "id": "347a7304-1b88-4517-aa68-f660dcf8c1c6",
+      "actions": [
+        {
+          "name": "Move",
+          "id": "9919b67b-9efc-40e1-a803-cfecdbdd5bf3",
+          "type": "Value",
+          "expectedControlType": "Vector2",
+          "initialStateCheck": true
+        },
+        {
+          "name": "LightAttack",
+          "id": "62a1a884-d362-48fd-b566-1184286cb1c9",
+          "type": "Button",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
+        },
+        {
+          "name": "VerticalAttack",
+          "id": "bf74584e-8722-4af8-9d6d-8fd6bcf7cf38",
+          "type": "Button",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Jump",
+          "id": "8baf8ef6-9557-42b8-836a-6abcb5d121a7",
+          "type": "Button",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Dash",
+          "id": "536d1c64-ec64-46e6-ba68-6af270ff277f",
+          "type": "Button",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
+        },
+        {
+          "name": "Dodge",
+          "id": "86b41f2c-414f-49a4-ac45-4bda51d4980e",
+          "type": "Button",
+          "expectedControlType": "Button",
+          "initialStateCheck": false
+        }
+      ],
+      "bindings": [
+        {
+          "name": "WASD",
+          "id": "ceb5fab2-4a17-48cd-8be5-ff4a8d05fdfd",
+          "path": "2DVector",
+          "action": "Move",
+          "isComposite": true,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "up",
+          "id": "fac138aa-b19d-49e3-b982-b86b5c1dd1fb",
+          "path": "<Keyboard>/w",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "down",
+          "id": "9d2819f3-8341-481c-89fd-46564e78af64",
+          "path": "<Keyboard>/s",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "left",
+          "id": "e95eab03-fd17-4146-9d83-53146bbd2354",
+          "path": "<Keyboard>/a",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "right",
+          "id": "4190339f-9f81-4c96-b511-1a2a5dcb8504",
+          "path": "<Keyboard>/d",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": true
+        },
+        {
+          "name": "",
+          "id": "aac42d39-ec0c-4808-bd1c-7b7a40ef82cb",
+          "path": "<Gamepad>/leftStick",
+          "action": "Move",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e232a602-a595-4374-825b-4548bf5f91f2",
+          "path": "<Mouse>/leftButton",
+          "action": "LightAttack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "d7b3a5d5-b744-4472-8ad8-5be3eb3f406c",
+          "path": "<Gamepad>/buttonWest",
+          "action": "LightAttack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "1ed5a68b-c9ae-46f3-aca1-3ed40659d7a1",
+          "path": "<Mouse>/rightButton",
+          "action": "VerticalAttack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "25450e3c-4a21-4015-8164-ba7d179def27",
+          "path": "<Gamepad>/buttonNorth",
+          "action": "VerticalAttack",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "640fa7f9-b6c8-44d7-b4fe-e9ce8e0e1713",
+          "path": "<Keyboard>/space",
+          "action": "Jump",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "1c70f52e-7b17-45d9-b92a-ea5ecd6e430c",
+          "path": "<Gamepad>/buttonSouth",
+          "action": "Jump",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "14441bdd-e31a-4574-933b-5bd0d467731d",
+          "path": "<Keyboard>/leftCtrl",
+          "action": "Dash",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "e973c0ac-84b4-4dd2-9740-3ec48c26602c",
+          "path": "<Gamepad>/leftStickPress",
+          "action": "Dash",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "0587db34-5dcc-4200-876e-80288a1892cb",
+          "path": "<Keyboard>/leftShift",
+          "action": "Dodge",
+          "isComposite": false,
+          "isPartOfComposite": false
+        },
+        {
+          "name": "",
+          "id": "7e393f17-fc99-430d-bc90-fd1ab4cf23fc",
+          "path": "<Gamepad>/buttonEast",
+          "action": "Dodge",
+          "isComposite": false,
+          "isPartOfComposite": false
+        }
+      ]
+    }
+  ],
+  "controlSchemes": []
+}

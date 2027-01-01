@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Combat",
+  "rootNamespace": "Chronoblade.CombatSystem",
+  "references": ["Chronoblade.Combat.Core", "Unity.InputSystem"]
+}
