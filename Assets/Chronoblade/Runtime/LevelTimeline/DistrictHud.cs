@@ -1,3 +1,4 @@
+using Chronoblade.CombatSystem;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -61,6 +62,7 @@ namespace Chronoblade.LevelTimeline
             Text(48, 142, 15, $"时砂   {run.Sand} / {run.SandCap}", run.SandShort ? Danger : Turquoise);
             Box(168, 148, 112, 6, Color.gray);
             Box(168, 148, 112f * run.Sand / run.SandCap, 6, run.SandShort ? Danger : Turquoise);
+            DrawRank(32, 184);
 
             Box(width - 321, 28, 289, 88, Ink);
             Box(width - 321, 28, 3, 88, combat ? Danger : Gold);
@@ -104,7 +106,41 @@ namespace Chronoblade.LevelTimeline
             Text(width / 2, height * .5f - 60, 42, clear ? "已穿越断城" : "行动中断", Paper, true);
             Text(width / 2, height * .5f + 20, 19,
                 $"突破封锁    {run.Route.Cleared} / {run.Route.Count}          击破    {run.Kills}", Turquoise, true);
+            if (run.Rank != null)
+                Text(width / 2, height * .5f + 58, 19,
+                    $"战痕    {run.Rank.HeldGrade}          分数    {run.Rank.Score}", Gold, true);
             Text(width / 2, height * .5f + 106, 16, "Enter  /  Menu    重新开始", Paper, true);
+        }
+
+        private void DrawRank(float x, float y)
+        {
+            StyleRank rank = run.Rank;
+            if (rank == null) return;
+            Box(x, y, 268, 108, Ink);
+            Box(x, y, 3, 108, Gold);
+            Text(x + 16, y + 10, 14, "战痕", Paper);
+            Text(x + 78, y + 4, 32, rank.HeldGrade.ToString(), Gold);
+            Text(x + 150, y + 14, 14, $"分数  {rank.Score}", Turquoise);
+            Text(x + 150, y + 36, 13, $"当前  {rank.LiveGrade}     无伤  {rank.UnhurtHits}", Paper);
+
+            float railX = x + 18, railY = y + 62, railW = 232;
+            Box(railX, railY, railW, 4, Color.gray);
+            Box(railX, railY, railW * rank.Score / 100f, 4, Turquoise);
+            DrawFloor(railX, railY, railW, 15);
+            DrawFloor(railX, railY, railW, 30);
+            DrawFloor(railX, railY, railW, 50);
+            DrawFloor(railX, railY, railW, 70);
+            DrawFloor(railX, railY, railW, 90);
+            if (Time.unscaledTime < run.RankNoteUntil)
+                Text(x + 16, y + 78, 14, run.LastRankNote, run.LastRankNote == "受伤" ? Danger : Gold);
+            else
+                Text(x + 16, y + 78, 13, "换式加分    重复 -3    受伤打断无伤", Paper);
+        }
+
+        private void DrawFloor(float railX, float railY, float railW, int floor)
+        {
+            float x = railX + railW * floor / 100f;
+            Box(x, railY - 4, 2, 12, Gold);
         }
 
         private void Text(float x, float y, int size, string message, Color color, bool center = false)

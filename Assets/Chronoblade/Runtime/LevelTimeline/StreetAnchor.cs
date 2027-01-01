@@ -30,7 +30,9 @@ namespace Chronoblade.LevelTimeline
             body.center = Vector3.up * .85f;
         }
 
-        public bool TryHit(PlayerAction action, int amount)
+        public bool TryHit(PlayerAction action, int amount) => TryHit(action, amount, 0f);
+
+        public bool TryHit(PlayerAction action, int amount, float hitstun)
         {
             if (Remaining <= 0 || amount <= 0) return false;
             Remaining = Mathf.Max(0, Remaining - amount);

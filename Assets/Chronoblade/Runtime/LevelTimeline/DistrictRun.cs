@@ -19,19 +19,20 @@ namespace Chronoblade.LevelTimeline
         [SerializeField] private Material anchorMaterial;
         [SerializeField] private float stopSeconds = 2.4f;
         [SerializeField] private float stopCooldown = 5.5f;
+        [SerializeField] private StyleConfig style;
         private readonly List<StreetEnemy> squad = new List<StreetEnemy>();
         private readonly List<StreetAnchor> seals = new List<StreetAnchor>();
         private readonly Dictionary<int, StreetEnemy> bodies = new Dictionary<int, StreetEnemy>();
         private readonly LocalTimeDomain enemyTime = new LocalTimeDomain();
         private AbilityLedger sand;
         private LagBoard lag;
-        private StyleRank rank;
         private AbilityTuning tuning;
         private int nextAnchorId = 1;
         private float refuseUntil;
         public PlayerController Player => player;
         public StreetRoute Route { get; private set; }
         public IReadOnlyList<StreetEnemy> Squad => squad;
+        public StyleRank Rank { get; private set; }
         public int Alive { get; private set; }
         public int Kills { get; private set; }
         public bool Stopped => enemyTime.IsStopped;
@@ -44,6 +45,8 @@ namespace Chronoblade.LevelTimeline
         public bool StopRefused => Time.unscaledTime < refuseUntil;
         public int LastBurstTargets { get; private set; }
         public float BurstFlashUntil { get; private set; }
+        public string LastRankNote { get; private set; } = "";
+        public float RankNoteUntil { get; private set; }
 
         private void Awake()
         {
@@ -54,8 +57,11 @@ namespace Chronoblade.LevelTimeline
             if (stopCooldown >= 0) tuning.stopCooldown = stopCooldown;
             sand = new AbilityLedger(tuning);
             lag = new LagBoard(tuning.maxLagStacks, tuning.burstPerStack);
-            rank = new StyleRank();
-            rank.RankRaised += OnRankRaised;
+            StyleTuning styleTuning = style != null && style.tuning != null && style.tuning.Valid
+                ? style.tuning
+                : StyleTuning.Trial;
+            Rank = new StyleRank(styleTuning);
+            Rank.RankRaised += OnRankRaised;
             Route = new StreetRoute(sites, exitZ);
             exitBeacon.position = Vector3.forward * exitZ;
             LoadEncounter();
@@ -80,9 +86,11 @@ namespace Chronoblade.LevelTimeline
             if (enemyTime.IsStopped) enemyTime.Resume();
             lag.Discard();
             sand.ResetEncounter();
-            rank.Reset();
+            Rank?.Reset();
             LastBurstTargets = 0;
             BurstFlashUntil = 0;
+            LastRankNote = "";
+            RankNoteUntil = 0;
 
             foreach (StreetEnemy enemy in squad)
             {
@@ -140,7 +148,7 @@ namespace Chronoblade.LevelTimeline
 
             player.OutgoingScale = sand.OutgoingDamageScale;
             sand.Advance(dt);
-            rank.Advance(dt);
+            Rank.Advance(dt);
 
             bool engaged = Route.Phase == RoutePhase.Combat;
             foreach (StreetEnemy enemy in squad) enemy.Engaged = engaged;
@@ -198,7 +206,8 @@ namespace Chronoblade.LevelTimeline
             }
 
             lag.Begin();
-            rank.NoteStopUsed();
+            Rank.NoteStopUsed();
+            Note("停时");
         }
 
         private void Detonate()
@@ -212,13 +221,23 @@ namespace Chronoblade.LevelTimeline
                 if (!bodies.TryGetValue(burst.TargetId, out StreetEnemy body)) continue;
                 body.ApplyBurst(burst.Damage);
             }
-            rank.NoteBurst();
+            Rank.NoteBurst();
+            Note("时爆");
         }
 
-        private void OnHitLanded(IHitTarget target, PlayerAction action, int attackSerial)
+        private void OnHitLanded(Vector3 point, IHitTarget target, PlayerAction action, int damage, int attackSerial)
         {
             sand.GrantHit(attackSerial, TargetId(target));
-            rank.NoteHit((int)action);
+            if (Route.Phase == RoutePhase.Combat)
+            {
+                int before = Rank.Score;
+                if (Rank.NoteHit((int)action, attackSerial))
+                {
+                    int delta = Rank.Score - before;
+                    Note(delta < 0 ? "重复" : Rank.UnhurtHits > 0 && Rank.UnhurtHits % 5 == 0 ? "无伤" : "换式");
+                }
+            }
+
             if (!enemyTime.IsStopped || !(target is StreetEnemy enemy)) return;
             lag.TryStack(enemy.GetInstanceID(), frozen: !enemy.IsStopImmune, enemy.IsStopImmune, enemy.Remaining > 0);
         }
@@ -227,14 +246,25 @@ namespace Chronoblade.LevelTimeline
         {
             int threat = enemy.GetInstanceID() * 397 ^ strikeSerial;
             sand.GrantPerfectDodge(threat);
-            rank.NotePerfectDodge();
+            Rank.NotePerfectDodge();
+            Note("闪避得手");
         }
 
         private void OnAnchorBroken(StreetAnchor seal) => sand.GrantAnchorBroken(seal.AnchorId);
 
         private void OnRankRaised(int next) => sand.GrantRankUp(next);
 
-        private void OnHarmed() => rank.NoteHurt();
+        private void OnHarmed(int damage)
+        {
+            Rank.NoteHurt();
+            Note("受伤");
+        }
+
+        private void Note(string text)
+        {
+            LastRankNote = text;
+            RankNoteUntil = Time.unscaledTime + .85f;
+        }
 
         private static AbilityTuning CopyTuning(AbilityTuning source)
         {

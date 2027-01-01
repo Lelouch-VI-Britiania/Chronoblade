@@ -200,6 +200,29 @@ namespace Chronoblade.Tests
         }
 
         [Test]
+        public void HitstunLocksActionsAndDodgeInvulnerabilityStillRejectsDamage()
+        {
+            player.Enqueue(PlayerCommand.Light, 0);
+            player.AdvanceTo(.1);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Ground1));
+            Assert.That(player.TryTakeDamage(5), Is.True);
+            Assert.That(player.Stunned, Is.True);
+            Assert.That(player.Health, Is.EqualTo(tuning.maxHealth - 5));
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+            player.Enqueue(PlayerCommand.Light, .11);
+            player.AdvanceTo(.2);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Grounded));
+            player.AdvanceTo(.1 + tuning.hitstun + .02);
+            Assert.That(player.Stunned, Is.False);
+            player.Enqueue(PlayerCommand.Dodge, .1 + tuning.hitstun + .03);
+            player.AdvanceTo(.1 + tuning.hitstun + .08);
+            Assert.That(player.State, Is.EqualTo(PlayerAction.Dodge));
+            player.AdvanceTo(.1 + tuning.hitstun + .08 + tuning.invulnerableFrom);
+            Assert.That(player.TryTakeDamage(5), Is.False);
+            Assert.That(player.Health, Is.EqualTo(tuning.maxHealth - 5));
+        }
+
+        [Test]
         public void InvalidWindowIsRejectedBeforeSimulation()
         {
             tuning.air2.chainStart = tuning.air2.hitStart;

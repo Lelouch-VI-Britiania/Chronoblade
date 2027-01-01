@@ -29,9 +29,10 @@ namespace Chronoblade.CombatSystem
             float air = state == PlayerAction.Airborne || state == PlayerAction.Air1 ||
                         state == PlayerAction.Air2 || state == PlayerAction.Air3 ? 1 : 0;
             float crouch = state == PlayerAction.Dodge || state == PlayerAction.Impact ? 1 : 0;
+            float flinch = machine.Stunned ? 1 : 0;
             float rush = state == PlayerAction.Dash ? 1 : 0;
             float plunge = state == PlayerAction.Plunge ? 1 : 0;
-            float lean = 3 + run * 16 + crouch * 34 + rush * 40 + plunge * 26;
+            float lean = 3 + run * 16 + crouch * 34 + rush * 40 + plunge * 26 - flinch * 22;
             float twist = -13 + swing * 12;
             float swordPitch = 23 - run * 12 + plunge * 58;
             float swordYaw = 122 + run * 33 - plunge * 111;
