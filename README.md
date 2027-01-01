@@ -1,0 +1,61 @@
+# 时痕 / Chronoblade
+
+原创高速近战垂直切片。当前只交付**卡 01：局部时间域验证场**，用于验收哪些对象会停、停多久、如何恢复。巡逻体与环形弹道用于观察运动，没有碰撞、伤害、敌人 AI 或招式。空格是验证开关，不是最终的战斗技能。
+
+## 在 Unity 中运行
+
+1. 在 Unity Hub 安装 Unity 6.3 LTS **6000.3.31f1**，选择 **Add project from disk**，指向包含 `Assets`、`Packages` 和 `ProjectSettings` 的根目录。
+2. 等待首次导入和包解析。工程使用 URP 17.3.0、Input System 1.20.2、Test Framework 1.6.0。首次导入需要访问 Unity 包源。不需要安装 Blender。
+3. 打开 `Assets/Chronoblade/Scenes/TimeDomainLab.unity`。按 Play，点击 Game 视图使其获得键盘焦点。建议用 16:9 窗口。
+4. **WASD** 按镜头方向移动青色主角，**Q/E** 环视，**空格** 触发 3 秒停时，再按可提前解除。停时期间可以同时移动和转动镜头。
+
+## 手动验收
+
+- [ ] 导入完成后 Console 无编译错误、Missing Script 或 Missing Mesh。表盘、中央指针、持刃主角、两名巡逻体和环形弹道都可见，材质不呈错误洋红色，中文没有方框。
+- [ ] 初始两只时钟同步走动，红色普通兵与金色锚定兵来回巡逻，红色弹道沿外圈飞行，中央指针转动。
+- [ ] 按一次空格。红色普通兵、弹道、指针和局部时钟冻结，金色锚定兵继续移动；实时时钟与停时倒计时继续。保持镜头不动更容易比较位置。
+- [ ] 停时中按 WASD 和 Q/E，主角与镜头仍响应。转动镜头时冻结物体的屏幕位置会改变，可在 Inspector 比较其 Transform。
+- [ ] 等待自动解除。三者从冻结姿态继续，不追赶停掉的 3 秒。两钟之差比触发前增加约 3 秒（显示精度 0.01 秒）。
+- [ ] 再次触发，约 1 秒后再按空格。立即解除，两钟之差只增加实际冻结时长；长按空格不应连发。
+- [ ] 全程检查 **Project Settings → Time → Time Scale** 保持为 1。
+
+## 实现与场景配置
+
+- `Assets/Chronoblade/Runtime/Timing/` 是无引擎引用的 C# 程序集。每个 `LocalTimeDomain` 拥有独立的实时时钟、局部时钟与停时余量。`TryStop` 拒绝叠加，`Resume` 可重复调用，状态切换发出 `StopChanged`。
+- `Runtime/Lab/TimeDomainLab.cs` 挂在 Main Camera。它将 `Time.unscaledDeltaTime` 交给时间域，独立处理输入、主角和相机。`Stop Seconds`、移动速度、场地半径与环视速度在 Inspector 配置。`LabHud.cs` 显示时钟、倒计时与按键。
+- `Runtime/Lab/LabMotion.cs` 实现 `ITimeAffected`，由 Main Camera 的 `Participants` 显式引用。`Soldier` 和 `Anchored Soldier` 使用 Patrol；`Projectile` 和 `Sweep Mechanism` 使用 Orbit，轴心为场地原点。只有 `Anchored Soldier` 勾选 `Stop Immune`。静态场地和主角不加入列表。
+- `Settings/` 存放 URP 渲染器与后处理。`Art/` 包含原创低多边形 FBX、共享基础色与发光色板、URP Lit 材质和中文字体子集。首场景已在 `ProjectSettings/EditorBuildSettings.asset` 启用。
+
+核心规则：`冻结部分 = min(停时余量, 实际帧长)`。普通对象只收到 `实际帧长 - 冻结部分`，零增量时不调用 `Tick`；免疫对象收到完整帧长。例如某帧耗时 16 ms，而停时还剩 6 ms，普通兵只前进 10 ms，锚定兵前进 16 ms。
+
+**接入边界：** 当前仅控制显式 `Tick` 驱动的运动。以后加入 Animator、Rigidbody、独立计时器或特效时，需单独接入局部时间域；仅实现接口不会自动暂停 Unity 子系统。此场景没有音频内容，代码没有修改全局音频或时间设置。
+
+## 自动测试
+
+打开 **Window → General → Test Runner**，分别执行：
+
+- **EditMode** → `Chronoblade.Timing.Tests`：7 个用例。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
+- **PlayMode** → `Chronoblade.Lab.Tests`：1 个场景集成用例。加载首场景、检查网格与主角尺寸，使用虚拟键盘验证停时、移动、环视及解除。运行时请勿操作键盘。此测试不验证最终画面。
+
+也可在项目根目录用 Unity 批处理运行，`UNITY` 指向编辑器可执行文件，先关闭此项目的交互式编辑器：
+
+```sh
+"$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform EditMode -testResults "$PWD/TestResults-Edit.xml" -logFile -
+"$UNITY" -batchmode -projectPath "$PWD" -runTests -testPlatform PlayMode -testResults "$PWD/TestResults-Play.xml" -logFile -
+```
+
+**没有 Unity 时**，Ubuntu 24.04 安装 `mono-mcs`、`nunit-console`、`libnunit-framework2.6.3-cil` 后，可在工程根目录单独跑相同的 7 项纯 C# 测试：
+
+```sh
+out=$(mktemp -d)
+mcs -target:library -warnaserror -out:"$out/Timing.dll" Assets/Chronoblade/Runtime/Timing/*.cs
+mcs -target:library -warnaserror -out:"$out/Timing.Tests.dll" -r:"$out/Timing.dll" \
+  -r:/usr/lib/cli/nunit.framework-2.6.3/nunit.framework.dll Assets/Chronoblade/Tests/EditMode/*.cs
+nunit-console -nologo -labels -xml="$out/results.xml" "$out/Timing.Tests.dll"
+```
+
+独立测试不能代替 Unity 的包解析、模型导入、渲染与 Play Mode 验收。
+
+## 来源
+
+Unity 配置基于 `com.unity.template.urp-blank` 17.1.0，材质基于 URP Lit，见 [Unity 许可声明](Notices/Unity-URP-Template.md)。`LabSC.ttf` 是 Noto Sans SC 的静态字重子集，仅覆盖当前 HUD 与基础 ASCII；增加文案时需扩充字形。见 [字体许可](Notices/NotoSansSC-OFL.txt)。

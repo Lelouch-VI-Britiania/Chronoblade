@@ -1,0 +1,5 @@
+{
+  "name": "Chronoblade.Lab.Tests",
+  "references": ["Chronoblade.Timing", "Chronoblade.Lab", "Unity.InputSystem"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
