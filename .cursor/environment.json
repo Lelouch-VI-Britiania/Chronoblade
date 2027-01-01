@@ -1,0 +1,4 @@
+{
+  "baseInstall": "bash .cursor/install-unity-deps.sh",
+  "install": "bash .cursor/install-unity.sh"
+}
