@@ -112,6 +112,7 @@ namespace Chronoblade.Tests
         [Test]
         public void EarlyDodgeWaitsUntilRecoveryThenBeatsQueuedAttack()
         {
+            tuning.ground1.chainStart = .20f;
             tuning.ground1.dodgeFrom = .18f;
             player.Enqueue(PlayerCommand.Light, 0);
             player.Enqueue(PlayerCommand.Light, .09);

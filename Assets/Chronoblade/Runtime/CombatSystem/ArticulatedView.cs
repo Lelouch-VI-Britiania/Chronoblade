@@ -43,7 +43,7 @@ namespace Chronoblade.CombatSystem
             AttackSpec attack = machine.Attack;
             if (attack != null)
             {
-                float cut = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(attack.hitStart * .45f, attack.hitEnd, machine.Elapsed));
+                float cut = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(attack.hitStart * .28f, attack.hitEnd, machine.Elapsed));
                 float strength = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(attack.hitEnd, attack.duration, machine.Elapsed));
                 bool reverse = state == PlayerAction.Ground2 || state == PlayerAction.Air2;
                 bool rising = state == PlayerAction.Launcher;
@@ -51,7 +51,7 @@ namespace Chronoblade.CombatSystem
                 recoil = Mathf.Sin(cut * Mathf.PI);
                 twist = Mathf.Lerp(twist, 62 * turn, strength);
                 lean += (rising ? 23 - cut * 38 : 18 * recoil) * strength;
-                arm = Mathf.Lerp(arm, rising ? -12 - cut * 109 : -54 - recoil * 24, strength);
+                arm = Mathf.Lerp(arm, rising ? -12 - cut * 118 : -62 - recoil * 28, strength);
                 elbow = Mathf.Lerp(elbow, -16 - 28 * (1 - cut), strength);
                 swordYaw = Mathf.Lerp(swordYaw, rising ? 13 : 87 * turn, strength);
                 swordPitch = Mathf.Lerp(swordPitch, rising ? 44 - 113 * cut : turn * 13, strength);

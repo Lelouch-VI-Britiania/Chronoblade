@@ -36,6 +36,11 @@ namespace Chronoblade.LevelTimeline
         private DualLineEncounter dual;
         private AnchorWarden boss;
         private bool sliceOpen;
+        private readonly LockCandidate[] lockBodies = new LockCandidate[24];
+        private readonly Transform[] lockMarks = new Transform[24];
+        private int lockCount;
+        private float lockNoticeUntil;
+        private string lockNotice = "";
         public PlayerController Player => player;
         public StreetRoute Route { get; private set; }
         public IReadOnlyList<StreetEnemy> Squad => squad;
@@ -58,6 +63,8 @@ namespace Chronoblade.LevelTimeline
         public float RankNoteUntil { get; private set; }
         public int EncounterId => encounterSerial;
         public int TimelineId => 0;
+        public string LockNotice => Time.unscaledTime < lockNoticeUntil ? lockNotice : "";
+        public AnchorWarden Boss => boss;
 
         private void Awake()
         {
@@ -234,15 +241,17 @@ namespace Chronoblade.LevelTimeline
             bool expiring = enemyTime.IsStopped && enemyTime.StopRemaining <= dt;
             if (expiring) Detonate();
 
+            bool held = player.HitstopLeft > 0f;
             var ticking = new List<ITimeAffected>();
             foreach (StreetEnemy enemy in squad) if (enemy != null) ticking.Add(enemy);
             foreach (RewindHunter hunter in hunters) if (hunter != null) ticking.Add(hunter);
-            if (ticking.Count > 0) enemyTime.Advance(dt, ticking);
-            if (dual != null) dual.Tick(dt);
+            if (held) enemyTime.AdvanceClock(dt);
+            else if (ticking.Count > 0) enemyTime.Advance(dt, ticking);
+            if (!held && dual != null) dual.Tick(dt);
             if (boss != null)
             {
                 boss.StopHeld = enemyTime.IsStopped;
-                boss.Tick(enemyTime.IsStopped && boss.IsStopImmune ? 0f : dt);
+                if (!held) boss.Tick(enemyTime.IsStopped && boss.IsStopImmune ? 0f : dt);
             }
             if (stoppedBefore && !enemyTime.IsStopped) sand.NotifyStopEnded();
 
@@ -267,6 +276,23 @@ namespace Chronoblade.LevelTimeline
                 nearest = hunterDistance;
                 player.NearbyTarget = hunter.transform;
             }
+            if (dual != null && dual.PresentGuards != null)
+            {
+                foreach (StreetEnemy enemy in dual.PresentGuards)
+                {
+                    if (enemy == null || !enemy.gameObject.activeInHierarchy || enemy.Remaining <= 0) continue;
+                    float guardDistance = (enemy.transform.position - player.transform.position).sqrMagnitude;
+                    if (guardDistance >= nearest) continue;
+                    nearest = guardDistance;
+                    player.NearbyTarget = enemy.transform;
+                }
+            }
+            if (boss != null && boss.Alive)
+            {
+                float bossDistance = (boss.transform.position - player.transform.position).sqrMagnitude;
+                if (bossDistance < nearest) player.NearbyTarget = boss.transform;
+            }
+            UpdateLock();
 
             Kills += Alive - living;
             Alive = living;
@@ -312,6 +338,114 @@ namespace Chronoblade.LevelTimeline
                 sliceOpen = true;
                 barrier.gameObject.SetActive(false);
             }
+        }
+
+        private void UpdateLock()
+        {
+            CollectLocks();
+            ValidateLock();
+            var mouse = Mouse.current;
+            var pad = Gamepad.current;
+            if (mouse?.middleButton.wasPressedThisFrame == true || pad?.rightStickButton.wasPressedThisFrame == true)
+                ToggleLock();
+            if (player.LockedTarget == null) return;
+            int step = 0;
+            if (mouse != null)
+            {
+                float scroll = mouse.scroll.y.ReadValue();
+                if (scroll > .1f) step = -1;
+                else if (scroll < -.1f) step = 1;
+            }
+            if (pad != null)
+            {
+                if (pad.dpad.left.wasPressedThisFrame) step = -1;
+                else if (pad.dpad.right.wasPressedThisFrame) step = 1;
+            }
+            if (step == 0) return;
+            int current = IndexOfLock(player.LockedTarget);
+            int next = LockSelect.Cycle(player.transform.position.x, player.transform.position.z,
+                lockBodies, lockCount, current, step);
+            if (next >= 0) player.LockedTarget = lockMarks[next];
+        }
+
+        private void ToggleLock()
+        {
+            if (player.LockedTarget != null)
+            {
+                player.LockedTarget = null;
+                NoteLock("解除锁定");
+                return;
+            }
+
+            int chosen = LockSelect.Choose(
+                player.transform.position.x, player.transform.position.z,
+                player.transform.forward.x, player.transform.forward.z,
+                lockBodies, lockCount, LockSelect.Range);
+            if (chosen < 0)
+            {
+                NoteLock("没有可锁目标");
+                return;
+            }
+            player.LockedTarget = lockMarks[chosen];
+            NoteLock("已锁定");
+        }
+
+        private void ValidateLock()
+        {
+            Transform mark = player.LockedTarget;
+            if (mark == null) return;
+            if (!LockAlive(mark) ||
+                (mark.position - player.transform.position).sqrMagnitude > 18f * 18f)
+                player.LockedTarget = null;
+        }
+
+        private void CollectLocks()
+        {
+            lockCount = 0;
+            foreach (StreetEnemy enemy in squad) AddLock(enemy != null ? enemy.transform : null, enemy != null && enemy.Alive);
+            foreach (RewindHunter hunter in hunters) AddLock(hunter != null ? hunter.transform : null, hunter != null && hunter.Alive);
+            if (dual != null && dual.PresentGuards != null)
+                foreach (StreetEnemy enemy in dual.PresentGuards)
+                    AddLock(enemy != null ? enemy.transform : null,
+                        enemy != null && enemy.gameObject.activeInHierarchy && enemy.Alive);
+            if (boss != null) AddLock(boss.transform, boss.Alive);
+        }
+
+        private void AddLock(Transform mark, bool alive)
+        {
+            if (mark == null || lockCount >= lockMarks.Length) return;
+            lockMarks[lockCount] = mark;
+            lockBodies[lockCount] = new LockCandidate
+            {
+                Id = lockCount,
+                X = mark.position.x,
+                Z = mark.position.z,
+                Alive = alive
+            };
+            lockCount++;
+        }
+
+        private int IndexOfLock(Transform mark)
+        {
+            for (int i = 0; i < lockCount; i++)
+                if (lockMarks[i] == mark) return i;
+            return -1;
+        }
+
+        private bool LockAlive(Transform mark)
+        {
+            var enemy = mark.GetComponent<StreetEnemy>();
+            if (enemy != null) return enemy.Alive && mark.gameObject.activeInHierarchy;
+            var hunter = mark.GetComponent<RewindHunter>();
+            if (hunter != null) return hunter.Alive;
+            var warden = mark.GetComponent<AnchorWarden>();
+            return warden == null || warden.Alive;
+        }
+
+        private void NoteLock(string text)
+        {
+            lockNotice = text;
+            lockNoticeUntil = Time.unscaledTime + 1.1f;
         }
 
         private void OnRewound()

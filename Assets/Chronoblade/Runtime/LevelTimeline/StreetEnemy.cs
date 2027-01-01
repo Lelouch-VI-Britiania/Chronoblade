@@ -18,8 +18,9 @@ namespace Chronoblade.LevelTimeline
         private Transform body;
         private Vector3 homeScale, homePosition;
         private Quaternion homeTurn;
-        private float wait, warning, lift, climb, recoil, stride, strike, fade;
+        private float wait, warning, warningSpan, lift, climb, recoil, stride, strike, fade;
         private bool airborne, chasing, pulling;
+        private int combo;
 
         public int Remaining { get; private set; }
         public float Fraction => health <= 0 ? 0 : Remaining / (float)health;
@@ -87,10 +88,12 @@ namespace Chronoblade.LevelTimeline
 
             recoil = Mathf.Max(.12f, hitstun * .45f);
             Hitstun = Mathf.Max(0f, hitstun);
+            Knock(action);
             if (anchored) return true;
             warning = 0;
+            combo = 0;
             if (ring != null) ring.enabled = false;
-            wait = Mathf.Max(.28f, Hitstun);
+            wait = Mathf.Max(.22f, Hitstun);
             if (action == PlayerAction.Launcher) { airborne = true; climb = 9.4f; }
             if (airborne && (action == PlayerAction.Air1 || action == PlayerAction.Air2 || action == PlayerAction.Air3))
                 climb = Mathf.Max(2.8f, climb);
@@ -175,7 +178,7 @@ namespace Chronoblade.LevelTimeline
             if (Warning)
             {
                 warning = Mathf.Max(0, warning - deltaSeconds);
-                ring.widthMultiplier = Mathf.Lerp(.26f, .04f, warning / windup);
+                ring.widthMultiplier = Mathf.Lerp(.26f, .04f, warning / Mathf.Max(.01f, warningSpan));
                 if (!Warning)
                 {
                     ring.enabled = false;
@@ -186,7 +189,16 @@ namespace Chronoblade.LevelTimeline
                         if (!player.TryHit(PlayerAction.Ground1, damage) && player.AbsorbedByDodge)
                             PerfectDodge?.Invoke(this, StrikeSerial);
                     }
-                    wait = 1.25f;
+                    if (!anchored && combo == 0 && offset.magnitude < range + .55f)
+                    {
+                        combo = 1;
+                        wait = .30f;
+                    }
+                    else
+                    {
+                        combo = 0;
+                        wait = anchored ? 1.35f : 1.05f;
+                    }
                 }
                 Animate(deltaSeconds);
                 return;
@@ -219,7 +231,8 @@ namespace Chronoblade.LevelTimeline
 
             // Lock the attack centre when the warning appears. Leaving the ring, jumping
             // over the sweep or dodging its impact are all valid counters.
-            warning = windup;
+            warningSpan = combo > 0 ? windup * .62f : windup;
+            warning = warningSpan;
             ring.enabled = true;
             for (int i = 0; i < ring.positionCount; i++)
             {
@@ -227,6 +240,19 @@ namespace Chronoblade.LevelTimeline
                 ring.SetPosition(i, transform.position + new Vector3(Mathf.Sin(angle) * range, .05f, Mathf.Cos(angle) * range));
             }
             Animate(deltaSeconds);
+        }
+
+        private void Knock(PlayerAction action)
+        {
+            if (anchored || player == null) return;
+            Vector3 away = transform.position - player.transform.position;
+            away.y = 0f;
+            if (away.sqrMagnitude < .01f) away = -player.transform.forward;
+            float push = action == PlayerAction.Ground3 || action == PlayerAction.Impact || action == PlayerAction.Air3
+                ? .46f : .24f;
+            Vector3 next = transform.position + away.normalized * push;
+            next.x = Mathf.Clamp(next.x, -5.4f, 5.4f);
+            transform.position = next;
         }
 
         private bool StrikeConnects(Vector3 offset)

@@ -17,6 +17,7 @@ namespace Chronoblade.LevelTimeline
 
         public bool Cleared => anchorBroken && pathOpen;
         public bool Past => past;
+        public StreetEnemy[] PresentGuards => presentGuard;
         public string Hint => !anchorBroken
             ? (past ? "铸成侧节点按 T 切入崩解侧，打碎锚点" : "崩解侧打碎锚点，现在侧护盾才会消失")
             : !pathOpen
@@ -118,6 +119,8 @@ namespace Chronoblade.LevelTimeline
             marker.localScale = scale;
             var renderer = marker.GetComponent<MeshRenderer>();
             if (lineMaterial != null) renderer.sharedMaterial = lineMaterial;
+            var collider = marker.GetComponent<Collider>();
+            if (collider != null) collider.enabled = false;
             return marker;
         }
     }

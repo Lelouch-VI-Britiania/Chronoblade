@@ -12,8 +12,8 @@ namespace Chronoblade.LevelTimeline
         private PlayerController player;
         private int phase = 1;
         private int shield = 36;
-        private float windup, punish, lockLeft;
-        private bool locked;
+        private float windup, punish, lockLeft, strikeRadius = 2.6f;
+        private bool locked, striking;
         private LineRenderer ring;
 
         public int Remaining { get; private set; }
@@ -82,15 +82,18 @@ namespace Chronoblade.LevelTimeline
             if (punish > 0f)
             {
                 punish -= deltaSeconds;
+                if (ring != null) ring.enabled = false;
                 return;
             }
 
             if (phase == 2 && locked)
             {
                 lockLeft -= deltaSeconds;
+                Draw(2.2f);
                 if (lockLeft <= 0f)
                 {
                     locked = false;
+                    if (ring != null) ring.enabled = false;
                     if (offset.magnitude < 2.4f)
                         player.TryHit(PlayerAction.Ground1, 16);
                     punish = 1.1f;
@@ -98,29 +101,31 @@ namespace Chronoblade.LevelTimeline
                 return;
             }
 
-            windup -= deltaSeconds;
-            if (windup > 0f) return;
-
-            if (phase == 1)
+            if (striking)
             {
-                windup = 1.3f;
-                Draw(2.6f);
-                if (offset.magnitude < 2.6f) player.TryHit(PlayerAction.Ground1, 10);
-                punish = .9f;
+                windup -= deltaSeconds;
+                Draw(strikeRadius);
+                if (windup > 0f) return;
+                striking = false;
+                if (ring != null) ring.enabled = false;
+                if (offset.magnitude < strikeRadius)
+                    player.TryHit(PlayerAction.Ground1, phase == 3 ? 12 : 10);
+                punish = phase == 3 ? 1.15f : .85f;
+                return;
             }
-            else if (phase == 2)
+
+            if (phase == 2)
             {
                 locked = true;
-                lockLeft = 1.4f;
+                lockLeft = 1.25f;
                 Draw(2.2f);
+                return;
             }
-            else
-            {
-                windup = .85f;
-                Draw(3.1f);
-                if (offset.magnitude < 3.1f) player.TryHit(PlayerAction.Ground1, 12);
-                punish = 1.25f;
-            }
+
+            striking = true;
+            strikeRadius = phase == 3 ? 3.1f : 2.6f;
+            windup = phase == 3 ? .72f : .92f;
+            Draw(strikeRadius);
         }
 
         private void Draw(float radius)

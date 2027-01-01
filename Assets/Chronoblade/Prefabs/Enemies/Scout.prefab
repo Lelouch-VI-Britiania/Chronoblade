@@ -49,9 +49,9 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   health: 36
   damage: 7
-  chaseSpeed: 3.2
+  chaseSpeed: 3.85
   range: 2.05
-  windup: 0.72
+  windup: 0.58
   anchored: 0
   warningLight: {fileID: 2100000, guid: e848b3e8e45a4ed9ba8c2bfd51516f77, type: 2}
 --- !u!136 &13600000

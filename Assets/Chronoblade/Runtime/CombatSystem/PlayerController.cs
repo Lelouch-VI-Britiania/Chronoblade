@@ -33,6 +33,8 @@ namespace Chronoblade.CombatSystem
         private IPullable pulled;
         private Vector3 pullFrom, pullTo, pullFacing;
         private float pullNoticeUntil;
+        private float hitstop;
+        private double frozen;
 
         public PlayerMachine Machine { get; private set; }
         public CharacterProfile Character => character;
@@ -47,6 +49,8 @@ namespace Chronoblade.CombatSystem
         public bool HasPullNotice => Time.unscaledTime < pullNoticeUntil;
         public bool Pulling => pulled != null && Machine != null && Machine.State == PlayerAction.Pull;
         public Vector3 PullPoint => pulled != null ? pulled.PullPosition : transform.position + transform.forward * 1.2f;
+        public float HitstopLeft => hitstop;
+        public bool Locked => LockedTarget != null;
         public event System.Action<Vector3, PlayerAction> HitConfirmed;
         public event System.Action<Vector3, IHitTarget, PlayerAction, int, int> HitLanded;
         public event System.Action<int> Harmed;
@@ -68,9 +72,13 @@ namespace Chronoblade.CombatSystem
             Camera main = Camera.main;
             view = main == null ? null : main.transform;
             motor.Move(Vector3.down * .03f);
+            frozen = 0;
+            hitstop = 0;
             Machine = new PlayerMachine(Tuning, this, InputState.currentTime, motor.isGrounded);
             Machine.Entered += CommitDirection;
-            input = new PlayerInputReader(controls, Machine.Enqueue);
+            input = new PlayerInputReader(controls, (command, time) => Machine.Enqueue(command, time - frozen));
+            HitLanded += OnLanded;
+            Harmed += OnHarmed;
         }
 
         private void OnDisable()
@@ -78,17 +86,31 @@ namespace Chronoblade.CombatSystem
             input?.Dispose();
             input = null;
             if (Machine != null) Machine.Entered -= CommitDirection;
+            HitLanded -= OnLanded;
+            Harmed -= OnHarmed;
             EndPull();
         }
 
-        private void OnApplicationFocus(bool focused) => Machine?.ResyncClock(InputState.currentTime);
+        private void OnApplicationFocus(bool focused)
+        {
+            frozen = 0;
+            hitstop = 0;
+            Machine?.ResyncClock(InputState.currentTime);
+        }
 
         private void Update()
         {
             direction = input.Direction(view);
             Vector3 before = transform.position;
-            input.PollPull(InputState.currentTime);
-            Machine.AdvanceTo(InputState.currentTime);
+            float dt = Time.unscaledDeltaTime;
+            if (hitstop > 0f)
+            {
+                hitstop = Mathf.Max(0f, hitstop - dt);
+                frozen += dt;
+            }
+            double now = InputState.currentTime - frozen;
+            input.PollPull(now);
+            Machine.AdvanceTo(now);
             Vector3 delta = transform.position - before;
             delta.y = 0;
             LastPlanarVelocity = delta / Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
@@ -96,6 +118,18 @@ namespace Chronoblade.CombatSystem
 
         public void SetTempo(float actionScale, float moveScale, float incomingScale) =>
             Machine?.SetTempo(actionScale, moveScale, incomingScale);
+
+        private void OnLanded(Vector3 point, IHitTarget target, PlayerAction action, int damage, int attackSerial)
+        {
+            float hold = action == PlayerAction.Impact || action == PlayerAction.Ground3 || action == PlayerAction.Air3
+                ? .072f
+                : action == PlayerAction.Launcher || action == PlayerAction.Ground2 || action == PlayerAction.Air2
+                    ? .052f
+                    : .038f;
+            hitstop = Mathf.Max(hitstop, hold);
+        }
+
+        private void OnHarmed(int damage) => hitstop = Mathf.Max(hitstop, .04f);
 
         public bool RestorePose(Vector3 position, float yaw, int health, float verticalSpeed, bool grounded)
         {
@@ -112,10 +146,15 @@ namespace Chronoblade.CombatSystem
             struck.Clear();
             Vector3 aim = direction;
             if (action == PlayerAction.Pull && pullFacing.sqrMagnitude > .01f) aim = pullFacing;
-            else if (Machine.Attack != null && NearbyTarget != null)
+            else
             {
-                Vector3 toward = Vector3.ProjectOnPlane(NearbyTarget.position - transform.position, Vector3.up);
-                if (toward.sqrMagnitude > .01f && toward.sqrMagnitude < 9f) aim = toward;
+                Transform aimTarget = LockedTarget != null ? LockedTarget : NearbyTarget;
+                if (Machine.Attack != null && aimTarget != null)
+                {
+                    Vector3 toward = Vector3.ProjectOnPlane(aimTarget.position - transform.position, Vector3.up);
+                    float limit = LockedTarget != null ? 196f : 16f;
+                    if (toward.sqrMagnitude > .01f && toward.sqrMagnitude < limit) aim = toward;
+                }
             }
             if (aim.sqrMagnitude > 0) transform.forward = aim.normalized;
             bool backstep = action == PlayerAction.Dodge && direction.sqrMagnitude == 0;
@@ -125,7 +164,12 @@ namespace Chronoblade.CombatSystem
         Contact IPlayerBody.Move(PlayerAction action, float travel, float vertical)
         {
             bool free = action == PlayerAction.Grounded || action == PlayerAction.Airborne;
-            if (free && direction.sqrMagnitude > 0) transform.forward = direction.normalized;
+            if (free && LockedTarget != null)
+            {
+                Vector3 toward = Vector3.ProjectOnPlane(LockedTarget.position - transform.position, Vector3.up);
+                if (toward.sqrMagnitude > .01f) transform.forward = toward.normalized;
+            }
+            else if (free && direction.sqrMagnitude > 0) transform.forward = direction.normalized;
             Vector3 heading = free ? direction : committedDirection;
             CollisionFlags flags = motor.Move(heading * travel + Vector3.up * vertical);
             if ((flags & CollisionFlags.Below) != 0) return Contact.Floor;

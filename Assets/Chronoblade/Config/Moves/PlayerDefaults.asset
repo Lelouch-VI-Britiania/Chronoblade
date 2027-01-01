@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   tuning:
     inputBuffer: 0.15
-    moveSpeed: 5.8
+    moveSpeed: 6.2
     jumpSpeed: 10
     gravity: 25
     airFallLimit: 1.2
     plungeSpeed: 19
     dashDuration: 0.16
-    dashSpeed: 18
-    dodgeDuration: 0.34
-    dodgeSpeed: 9
-    invulnerableFrom: 0.025
-    invulnerableUntil: 0.21
+    dashSpeed: 20
+    dodgeDuration: 0.3
+    dodgeSpeed: 11
+    invulnerableFrom: 0.02
+    invulnerableUntil: 0.2
     maxHealth: 100
     hitstun: 0.22
     pullDuration: 0.32
@@ -35,96 +35,96 @@ MonoBehaviour:
     pullChainStart: 0.2
     pullChainEnd: 0.32
     ground1:
-      duration: 0.42
-      hitStart: 0.07
-      hitEnd: 0.14
-      chainStart: 0.18
-      chainEnd: 0.38
-      dodgeFrom: 0.14
-      stepDistance: 0.25
+      duration: 0.4
+      hitStart: 0.05
+      hitEnd: 0.12
+      chainStart: 0.15
+      chainEnd: 0.36
+      dodgeFrom: 0.12
+      stepDistance: 0.3
       reach: 1.25
       radius: 1.2
       damage: 10
-      hitstun: 0.2
+      hitstun: 0.22
     ground2:
-      duration: 0.45
-      hitStart: 0.08
-      hitEnd: 0.16
-      chainStart: 0.2
-      chainEnd: 0.41
-      dodgeFrom: 0.16
-      stepDistance: 0.22
+      duration: 0.42
+      hitStart: 0.06
+      hitEnd: 0.14
+      chainStart: 0.17
+      chainEnd: 0.38
+      dodgeFrom: 0.14
+      stepDistance: 0.26
       reach: 1.25
       radius: 1.2
       damage: 12
-      hitstun: 0.22
+      hitstun: 0.24
     ground3:
-      duration: 0.58
-      hitStart: 0.12
-      hitEnd: 0.23
-      chainStart: 0.29
-      chainEnd: 0.49
-      dodgeFrom: 0.23
-      stepDistance: 0.28
+      duration: 0.52
+      hitStart: 0.09
+      hitEnd: 0.2
+      chainStart: 0.26
+      chainEnd: 0.46
+      dodgeFrom: 0.2
+      stepDistance: 0.34
       reach: 1.25
       radius: 1.2
       damage: 18
-      hitstun: 0.3
+      hitstun: 0.32
     launcher:
-      duration: 0.54
-      hitStart: 0.1
-      hitEnd: 0.19
-      chainStart: 0.2
-      chainEnd: 0.45
-      dodgeFrom: 0.19
-      stepDistance: 0.15
+      duration: 0.48
+      hitStart: 0.08
+      hitEnd: 0.16
+      chainStart: 0.18
+      chainEnd: 0.42
+      dodgeFrom: 0.16
+      stepDistance: 0.18
       reach: 1.25
       radius: 1.2
       damage: 14
-      hitstun: 0.28
+      hitstun: 0.3
     air1:
-      duration: 0.4
-      hitStart: 0.06
-      hitEnd: 0.14
-      chainStart: 0.16
-      chainEnd: 0.37
-      dodgeFrom: 0.14
-      stepDistance: 0.08
+      duration: 0.36
+      hitStart: 0.05
+      hitEnd: 0.12
+      chainStart: 0.14
+      chainEnd: 0.33
+      dodgeFrom: 0.12
+      stepDistance: 0.1
       reach: 1.25
       radius: 1.2
       damage: 9
-      hitstun: 0.18
+      hitstun: 0.2
     air2:
-      duration: 0.43
-      hitStart: 0.07
-      hitEnd: 0.15
-      chainStart: 0.18
-      chainEnd: 0.4
-      dodgeFrom: 0.15
-      stepDistance: 0.08
+      duration: 0.38
+      hitStart: 0.06
+      hitEnd: 0.13
+      chainStart: 0.15
+      chainEnd: 0.35
+      dodgeFrom: 0.13
+      stepDistance: 0.1
       reach: 1.25
       radius: 1.2
       damage: 11
-      hitstun: 0.2
+      hitstun: 0.22
     air3:
-      duration: 0.52
-      hitStart: 0.1
-      hitEnd: 0.2
-      chainStart: 0.24
-      chainEnd: 0.46
-      dodgeFrom: 0.2
-      stepDistance: 0.08
+      duration: 0.46
+      hitStart: 0.08
+      hitEnd: 0.17
+      chainStart: 0.21
+      chainEnd: 0.42
+      dodgeFrom: 0.17
+      stepDistance: 0.1
       reach: 1.25
       radius: 1.2
       damage: 16
-      hitstun: 0.26
+      hitstun: 0.28
     impact:
-      duration: 0.44
+      duration: 0.4
       hitStart: 0
-      hitEnd: 0.1
-      chainStart: 0.44
-      chainEnd: 0.44
-      dodgeFrom: 0.14
+      hitEnd: 0.09
+      chainStart: 0.4
+      chainEnd: 0.4
+      dodgeFrom: 0.12
       stepDistance: 0
       reach: 0
       radius: 2.4

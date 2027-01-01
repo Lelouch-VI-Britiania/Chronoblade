@@ -10,11 +10,11 @@ namespace Chronoblade.LevelTimeline
     {
         [SerializeField] private int health = 42;
         [SerializeField] private int damage = 9;
-        [SerializeField] private float chaseSpeed = 2.9f;
+        [SerializeField] private float chaseSpeed = 3.55f;
         [SerializeField] private Material warningLight;
         private PlayerController player;
         private LineRenderer ring;
-        private float wait, warning, strike, fade, punish;
+        private float wait, warning, strike, fade, punish, hitstun;
         private Vector3 punishPoint;
         private bool punishing;
 
@@ -57,14 +57,32 @@ namespace Chronoblade.LevelTimeline
 
         public bool TryHit(PlayerAction action, int amount) => TryHit(action, amount, .2f);
 
-        public bool TryHit(PlayerAction action, int amount, float hitstun)
+        public bool TryHit(PlayerAction action, int amount, float hitstunFromHit)
         {
             if (Remaining <= 0 || amount <= 0) return false;
             Remaining = Mathf.Max(0, Remaining - amount);
             if (Remaining == 0)
             {
                 fade = .4f;
+                hitstun = 0;
                 if (ring != null) ring.enabled = false;
+                return true;
+            }
+
+            hitstun = Mathf.Max(hitstun, Mathf.Max(.16f, hitstunFromHit));
+            warning = 0;
+            if (!punishing && ring != null) ring.enabled = false;
+            wait = Mathf.Max(wait, hitstun);
+            if (player != null)
+            {
+                Vector3 away = transform.position - player.transform.position;
+                away.y = 0f;
+                if (away.sqrMagnitude > .01f)
+                {
+                    Vector3 next = transform.position + away.normalized * .22f;
+                    next.x = Mathf.Clamp(next.x, -5.4f, 5.4f);
+                    transform.position = next;
+                }
             }
             return true;
         }
@@ -100,6 +118,8 @@ namespace Chronoblade.LevelTimeline
                 return;
             }
 
+            hitstun = Mathf.Max(0f, hitstun - deltaSeconds);
+            if (hitstun > 0f) return;
             if (!Engaged) return;
             Vector3 toPlayer = player.transform.position - transform.position;
             toPlayer.y = 0;
@@ -133,7 +153,7 @@ namespace Chronoblade.LevelTimeline
                 return;
             }
 
-            warning = .7f;
+            warning = .56f;
             DrawRing(transform.position, 2.1f);
         }
 

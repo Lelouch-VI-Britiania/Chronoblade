@@ -93,11 +93,19 @@ namespace Chronoblade.LevelTimeline
                 int stacks = run.LagOn(enemy);
                 if (stacks > 0) Text(x, y - 18, 14, $"时滞 {stacks}", Turquoise);
                 if (enemy.Warning) Text(x - 20, y - 37, 17, "即将横扫", Danger);
+                if (player.LockedTarget == enemy.transform)
+                    Text(x - 8, y - 54, 15, "锁定", Turquoise);
+            }
+            if (run.Boss != null && run.Boss.Alive && player.LockedTarget == run.Boss.transform)
+            {
+                Vector3 screen = view.WorldToViewportPoint(run.Boss.transform.position + Vector3.up * 2.6f);
+                if (screen.z > 0 && screen.z <= 26)
+                    Text(screen.x * width, (1 - screen.y) * height - 18, 15, "锁定", Turquoise, true);
             }
 
             string hint = controller
-                ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   RT 拉近   LB 停时   LT 回溯   RB 加速   右摇杆 环视"
-                : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   E 拉近   Q 停时   R 回溯   F 加速   C 回正";
+                ? "左摇杆 移动   X 连击   Y 挑空/下劈   A 追跳   B 闪避   L3 冲刺   RT 拉近   LB 停时   LT 回溯   RB 加速   右摇杆 环视   R3 锁定"
+                : "WASD 移动   左键/J 连击   右键/K 挑空   空格 追跳   Shift 闪避   Ctrl 冲刺   E 拉近   Q 停时   R 回溯   F 加速   鼠标环视   中键锁定   C 回正";
             if (run.Stopped)
                 hint = "普通守卫已停     /     金色锚定守卫仍可行动     /     命中叠时滞     /     再按 Q 或 LB 解除";
             else if (Time.unscaledTime < run.BurstFlashUntil)
@@ -110,6 +118,11 @@ namespace Chronoblade.LevelTimeline
                 hint = "红圈出现时闪避或跳出范围      /      金色守卫无法挑空，出招时不会被轻击打断";
             if (route.Phase == RoutePhase.Exit && run.SliceHint.Length > 0) hint = run.SliceHint;
             else if (route.Phase == RoutePhase.Exit) hint = "封锁已解除    /    前往路尽头的光环，离开暮桥区";
+            if (run.LockNotice.Length > 0)
+            {
+                Box(width * .5f - 140, 28, 280, 34, Ink);
+                Text(width * .5f, 36, 16, run.LockNotice, Turquoise, true);
+            }
             if (player.HasPullNotice)
             {
                 string notice = player.LastPull == PullRefusal.None ? "已拉近" :
