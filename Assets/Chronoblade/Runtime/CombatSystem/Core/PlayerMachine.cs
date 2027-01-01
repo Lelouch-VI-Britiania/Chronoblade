@@ -27,6 +27,7 @@ namespace Chronoblade.CombatSystem
         private bool grounded;
         private bool connected;
         private float verticalSpeed;
+        private float hitstunLeft;
 
         private struct Press
         {
@@ -39,13 +40,16 @@ namespace Chronoblade.CombatSystem
         public AttackSpec Attack => data.Attack(State);
         public bool CanChain => Attack != null && Elapsed >= Attack.chainStart && Elapsed < Attack.chainEnd &&
                                 (State != PlayerAction.Launcher || connected);
-        public bool CanDodge => IsFree || (Attack != null && Elapsed >= Attack.dodgeFrom);
+        public bool CanDodge => !Stunned && (IsFree || (Attack != null && Elapsed >= Attack.dodgeFrom));
         public bool Invulnerable => State == PlayerAction.Dodge &&
             Elapsed >= data.invulnerableFrom && Elapsed < data.invulnerableUntil;
         public int Health { get; private set; }
+        public int AttackSerial { get; private set; }
         public int BufferedCount => pending.Count;
+        public bool Stunned => hitstunLeft > 0;
+        public float HitstunLeft => hitstunLeft;
         public event Action<PlayerAction> Entered;
-        private bool IsFree => State == PlayerAction.Grounded || State == PlayerAction.Airborne;
+        private bool IsFree => !Stunned && (State == PlayerAction.Grounded || State == PlayerAction.Airborne);
 
         public PlayerMachine(PlayerTuning data, IPlayerBody body, double startTime = 0, bool onFloor = true)
         {
@@ -74,6 +78,9 @@ namespace Chronoblade.CombatSystem
         {
             if (Invulnerable || amount <= 0 || Health == 0) return false;
             Health = Math.Max(0, Health - amount);
+            hitstunLeft = data.hitstun;
+            if (Attack != null)
+                Enter(grounded ? PlayerAction.Grounded : PlayerAction.Airborne);
             return true;
         }
 
@@ -91,9 +98,12 @@ namespace Chronoblade.CombatSystem
 
         private void ConsumeInput(double now)
         {
-            for (int i = pending.Count - 1; i >= 0; i--)
-                if (now - pending[i].Time > Math.Max(Dt, data.inputBuffer) + 1e-8)
-                    pending.RemoveAt(i);
+            if (!Stunned)
+            {
+                for (int i = pending.Count - 1; i >= 0; i--)
+                    if (now - pending[i].Time > Math.Max(Dt, data.inputBuffer) + 1e-8)
+                        pending.RemoveAt(i);
+            }
 
             // Earliest executable press wins. A defensive cancel takes precedence, even
             // when a previous attack is still waiting. Never spend future timestamped input.
@@ -164,6 +174,7 @@ namespace Chronoblade.CombatSystem
             State = state;
             age = 0;
             connected = false;
+            if (data.Attack(state) != null) AttackSerial++;
             Entered?.Invoke(state);
         }
 
@@ -173,7 +184,8 @@ namespace Chronoblade.CombatSystem
             float start = Elapsed;
             float end = (age + 1) / (float)Frequency;
             float travel = 0;
-            if (IsFree) travel = data.moveSpeed * Dt;
+            if (Stunned && State != PlayerAction.Dodge && State != PlayerAction.Dash) travel = 0;
+            else if (IsFree) travel = data.moveSpeed * Dt;
             else if (State == PlayerAction.Dodge) travel = data.dodgeSpeed * Dt;
             else if (State == PlayerAction.Dash) travel = data.dashSpeed * Dt;
             else if (attack != null && start < attack.hitEnd)
@@ -195,9 +207,10 @@ namespace Chronoblade.CombatSystem
             }
             grounded = contact == Contact.Floor;
             if (contact != Contact.None) verticalSpeed = 0;
-            if (attack != null && start < attack.hitEnd && end > attack.hitStart)
+            if (!Stunned && attack != null && start < attack.hitEnd && end > attack.hitStart)
                 connected |= body.Sweep(State, attack);
 
+            if (hitstunLeft > 0) hitstunLeft = Math.Max(0, hitstunLeft - Dt);
             age++;
             if (grounded && State == PlayerAction.Plunge)
                 Enter(PlayerAction.Impact);

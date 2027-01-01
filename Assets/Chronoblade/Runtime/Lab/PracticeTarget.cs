@@ -16,15 +16,19 @@ namespace Chronoblade.Lab
         public int Hits { get; private set; }
         public int Damage { get; private set; }
         public PlayerAction LastHit { get; private set; }
+        public float Hitstun { get; private set; }
 
         private void Awake() => origin = transform.position;
 
-        public bool TryHit(PlayerAction action, int damage)
+        public bool TryHit(PlayerAction action, int damage) => TryHit(action, damage, .22f);
+
+        public bool TryHit(PlayerAction action, int damage, float hitstun)
         {
             Hits++;
             Damage += damage;
             LastHit = action;
-            flash = .10f;
+            Hitstun = Mathf.Max(Hitstun, Mathf.Max(0f, hitstun));
+            flash = Mathf.Max(.10f, Hitstun);
             if (action == PlayerAction.Launcher) speed = 9.6f;
             if (action == PlayerAction.Air1 || action == PlayerAction.Air2 || action == PlayerAction.Air3)
                 speed = Mathf.Max(speed, 2.6f);
@@ -34,6 +38,7 @@ namespace Chronoblade.Lab
 
         public void Tick(float deltaSeconds)
         {
+            Hitstun = Mathf.Max(0, Hitstun - deltaSeconds);
             flash = Mathf.Max(0, flash - deltaSeconds);
             transform.localScale = Vector3.one * (1 + flash);
             height = Mathf.Clamp(height + speed * deltaSeconds - 12f * deltaSeconds * deltaSeconds, 0, 2.25f);

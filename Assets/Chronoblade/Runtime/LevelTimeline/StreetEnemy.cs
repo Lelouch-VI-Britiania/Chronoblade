@@ -27,6 +27,9 @@ namespace Chronoblade.LevelTimeline
         public bool IsStopImmune => anchored;
         public bool Engaged { get; set; }
         public bool Present => Remaining > 0 || fade > 0;
+        public int StrikeSerial { get; private set; }
+        public float Hitstun { get; private set; }
+        public event System.Action<StreetEnemy, int> PerfectDodge;
 
         private void LateUpdate()
         {
@@ -60,23 +63,29 @@ namespace Chronoblade.LevelTimeline
             ring.startColor = ring.endColor = new Color(1, .035f, .018f);
         }
 
-        public bool TryHit(PlayerAction action, int amount)
+        public bool TryHit(PlayerAction action, int amount) => TryHit(action, amount, .22f);
+
+        public bool TryHit(PlayerAction action, int amount, float hitstun)
         {
             if (Remaining == 0) return false;
+            var hurtbox = GetComponent<Hurtbox>();
+            if (hurtbox != null && !hurtbox.Open) return false;
             Remaining = Mathf.Max(0, Remaining - amount);
             if (Remaining == 0)
             {
                 if (ring != null) ring.enabled = false;
                 warning = 0;
                 fade = .46f;
+                Hitstun = 0;
                 return true;
             }
 
-            recoil = .12f;
+            recoil = Mathf.Max(.12f, hitstun * .45f);
+            Hitstun = Mathf.Max(0f, hitstun);
             if (anchored) return true;
             warning = 0;
             if (ring != null) ring.enabled = false;
-            wait = .28f;
+            wait = Mathf.Max(.28f, Hitstun);
             if (action == PlayerAction.Launcher) { airborne = true; climb = 9.4f; }
             if (airborne && (action == PlayerAction.Air1 || action == PlayerAction.Air2 || action == PlayerAction.Air3))
                 climb = Mathf.Max(2.8f, climb);
@@ -90,7 +99,13 @@ namespace Chronoblade.LevelTimeline
 
             recoil = Mathf.Max(0, recoil - deltaSeconds);
             strike = Mathf.Max(0, strike - deltaSeconds);
+            Hitstun = Mathf.Max(0, Hitstun - deltaSeconds);
             chasing = false;
+            if (!anchored && Hitstun > 0 && !airborne)
+            {
+                Animate(deltaSeconds);
+                return;
+            }
             Vector3 offset = player.transform.position - transform.position;
             offset.y = 0;
             if (airborne)
@@ -111,8 +126,12 @@ namespace Chronoblade.LevelTimeline
                 {
                     ring.enabled = false;
                     strike = .2f;
-                    if (offset.magnitude <= range && player.transform.position.y < 1.1f)
-                        player.TryHit(PlayerAction.Ground1, damage);
+                    if (StrikeConnects(offset))
+                    {
+                        StrikeSerial++;
+                        if (!player.TryHit(PlayerAction.Ground1, damage) && player.AbsorbedByDodge)
+                            PerfectDodge?.Invoke(this, StrikeSerial);
+                    }
                     wait = 1.25f;
                 }
                 Animate(deltaSeconds);
@@ -154,6 +173,14 @@ namespace Chronoblade.LevelTimeline
                 ring.SetPosition(i, transform.position + new Vector3(Mathf.Sin(angle) * range, .05f, Mathf.Cos(angle) * range));
             }
             Animate(deltaSeconds);
+        }
+
+        private bool StrikeConnects(Vector3 offset)
+        {
+            if (player.transform.position.y >= 1.1f) return false;
+            Hurtbox hurt = player.Hurtbox;
+            if (hurt != null) return hurt.Covers(transform.position, range);
+            return offset.magnitude <= range;
         }
 
         private void Animate(float deltaSeconds)

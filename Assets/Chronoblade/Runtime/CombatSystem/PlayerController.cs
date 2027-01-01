@@ -9,6 +9,7 @@ namespace Chronoblade.CombatSystem
     public interface IHitTarget
     {
         bool TryHit(PlayerAction action, int damage);
+        bool TryHit(PlayerAction action, int damage, float hitstun);
     }
 
     [RequireComponent(typeof(CharacterController))]
@@ -26,12 +27,17 @@ namespace Chronoblade.CombatSystem
         private Transform view;
         private Vector3 direction;
         private Vector3 committedDirection;
+        private Hurtbox hurtbox;
 
         public PlayerMachine Machine { get; private set; }
         public CharacterProfile Character => character;
         public PlayerTuning Tuning => character.controllerConfig.tuning;
         public Transform NearbyTarget { get; set; }
+        public Hurtbox Hurtbox => hurtbox;
+        public bool AbsorbedByDodge { get; private set; }
         public event System.Action<Vector3, PlayerAction> HitConfirmed;
+        public event System.Action<Vector3, IHitTarget, PlayerAction, int, int> HitLanded;
+        public event System.Action<int> Harmed;
 
         private void OnEnable()
         {
@@ -46,6 +52,7 @@ namespace Chronoblade.CombatSystem
             motor.height = character.height;
             motor.radius = character.radius;
             motor.center = Vector3.up * (character.height * .5f);
+            hurtbox = GetComponent<Hurtbox>() ?? GetComponentInChildren<Hurtbox>();
             Camera main = Camera.main;
             view = main == null ? null : main.transform;
             motor.Move(Vector3.down * .03f);
@@ -101,19 +108,46 @@ namespace Chronoblade.CombatSystem
             bool connected = false;
             for (int i = 0; i < count; i++)
             {
-                IHitTarget target = overlaps[i].GetComponentInParent<IHitTarget>();
+                IHitTarget target = ResolveTarget(overlaps[i]);
                 if (target == null || ReferenceEquals(target, this) || !struck.Add(target)) continue;
                 Vector3 contact = overlaps[i].isTrigger
                     ? overlaps[i].bounds.center
                     : overlaps[i].ClosestPoint(center);
-                if (!target.TryHit(action, attack.damage)) continue;
+                if (!target.TryHit(action, attack.damage, attack.hitstun)) continue;
                 connected = true;
                 HitConfirmed?.Invoke(contact, action);
+                HitLanded?.Invoke(contact, target, action, attack.damage, Machine.AttackSerial);
             }
             return connected;
         }
 
         public bool TryHit(PlayerAction action, int damage) =>
-            isActiveAndEnabled && Machine.TryTakeDamage(damage);
+            TryHit(action, damage, Tuning != null ? Tuning.hitstun : 0f);
+
+        public bool TryHit(PlayerAction action, int damage, float hitstun)
+        {
+            AbsorbedByDodge = false;
+            if (!isActiveAndEnabled || Machine == null) return false;
+            if (hurtbox != null && !hurtbox.Open) return false;
+            if (Machine.Invulnerable)
+            {
+                AbsorbedByDodge = Machine.State == PlayerAction.Dodge;
+                return false;
+            }
+
+            bool hurt = Machine.TryTakeDamage(damage);
+            if (hurt) Harmed?.Invoke(damage);
+            return hurt;
+        }
+
+        private static IHitTarget ResolveTarget(Collider collider)
+        {
+            Hurtbox box = collider.GetComponent<Hurtbox>();
+            if (box != null) return box.Open ? box.Target : null;
+
+            // A body that already owns a hurtbox is only hittable through that volume.
+            if (collider.GetComponentInParent<Hurtbox>() != null) return null;
+            return collider.GetComponentInParent<IHitTarget>();
+        }
     }
 }

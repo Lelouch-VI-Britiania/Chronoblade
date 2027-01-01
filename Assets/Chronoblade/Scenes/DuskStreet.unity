@@ -292,6 +292,7 @@ MonoBehaviour:
   exitBeacon: {fileID: 220001}
   stopSeconds: 2.4
   stopCooldown: 5.5
+  style: {fileID: 11400000, guid: 467fdbca27e24d0195c376c283b1b72a, type: 2}
 --- !u!114 &330585549
 MonoBehaviour:
   m_ObjectHideFlags: 0

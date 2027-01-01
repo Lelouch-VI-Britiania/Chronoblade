@@ -4,6 +4,7 @@
 
 - **暮桥区**（默认构建入口）：`DuskStreet.unity`，沿废墟主路推进三处封锁并抵达终点。[路线、角色替换与验收边界](Docs/Rebuild/README.md)
 - **T2 主角控制器**：`ControllerLab.unity`，用训练靶测试移动、连招和无敌帧。[按键、Prefab、参数与验收步骤](Docs/T2/README.md)
+- **T3 战斗判定与风格评分**：受击体、伤害数字、硬直、完美闪避与战痕档位。[对照、规则与验收步骤](Docs/T3/README.md)
 - **局部时间域验证场**：`TimeDomainLab.unity`，用巡逻体和弹道单独验证局部停时。此场景没有攻击判定，空格是停时验证开关。[T1 时间域、场景与验收步骤](Docs/T1/README.md)
 
 ## 在 Unity 中运行
@@ -42,7 +43,7 @@
 打开 **Window → General → Test Runner**，分别执行：
 
 - **EditMode** → `Chronoblade.Timing.Tests`：局部时钟 7 项、停时冷却 2 项，以及 `TimeManager` 的分域停时、倍率、注册和注销。覆盖独立时间域、免疫、跨帧解冻、提前解除、不重复触发、无效参数以及 30/60/144 FPS 模拟。
-- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试。
+- **EditMode** → `Chronoblade.Combat.Tests`：T2 动作状态、缓冲截止点、取消、判定窗口与受击测试，以及 T3 风格评分与硬直。
 - **EditMode** → `Chronoblade.Route.Tests`：暮桥区三处封锁不能跳过，清场后才能走向终点。
 - **PlayMode** → `Chronoblade.Lab.Tests`：时间域、T2 场景，以及 DuskStreet 按住前进后仍贴地。运行时请勿操作键鼠或手柄。此测试不验证最终画面。
 
